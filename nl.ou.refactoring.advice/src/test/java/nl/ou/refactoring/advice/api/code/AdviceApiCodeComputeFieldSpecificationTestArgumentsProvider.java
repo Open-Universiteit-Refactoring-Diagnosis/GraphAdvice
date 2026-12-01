@@ -1,4 +1,4 @@
-package nl.ou.refactoring.advice.api;
+package nl.ou.refactoring.advice.api.code;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ArgumentsProvider;
 import org.junit.jupiter.params.support.ParameterDeclarations;
 
 import nl.ou.refactoring.advice.Graph;
+import nl.ou.refactoring.advice.api.AdviceApiCodeClassSpecificationNotFoundException;
 import nl.ou.refactoring.advice.nodes.code.GraphNodePackage;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeAttribute;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
@@ -23,7 +24,7 @@ final class AdviceApiCodeComputeFieldSpecificationTestArgumentsProvider implemen
 		GraphNodePackage.parse(graph, packageName);
 		final var packageNode = graph.getNode(packageName, GraphNodePackage.class).get();
 		final var className = "TestClass";
-		final var classNameIdentifier = AdviceApi.Code.computeIdentifier(graph, className);
+		final var classNameIdentifier = AdviceApiCode.computeIdentifier(graph, className);
 		final var classNode = new GraphNodeClass(graph, classNameIdentifier);
 		packageNode.has(classNode);
 		final Runnable testExecutor = () -> {
@@ -31,7 +32,7 @@ final class AdviceApiCodeComputeFieldSpecificationTestArgumentsProvider implemen
 			final var fieldName = "testField";
 			final var fieldTypeName = "String";
 			final var attributeNodeActual =
-					AdviceApi.Code.computeFieldSpecification(graph, classNameFullyQualified, fieldName, fieldTypeName);
+					AdviceApiCode.computeFieldSpecification(graph, classNameFullyQualified, fieldName, fieldTypeName);
 
 			final var classNodeActualOptional = attributeNodeActual.getClassNode();
 			assertTrue(classNodeActualOptional.isPresent());
@@ -56,11 +57,11 @@ final class AdviceApiCodeComputeFieldSpecificationTestArgumentsProvider implemen
 		GraphNodePackage.parse(graph, packageName);
 		final var packageNode = graph.getNode(packageName, GraphNodePackage.class).get();
 		final var className = "TestClass";
-		final var classNameIdentifier = AdviceApi.Code.computeIdentifier(graph, className);
+		final var classNameIdentifier = AdviceApiCode.computeIdentifier(graph, className);
 		final var classNode = new GraphNodeClass(graph, classNameIdentifier);
 		packageNode.has(classNode);
 		final var attributeName = "testField";
-		final var attributeNameIdentifier = AdviceApi.Code.computeIdentifier(graph, attributeName);
+		final var attributeNameIdentifier = AdviceApiCode.computeIdentifier(graph, attributeName);
 		final var attributeNode = new GraphNodeAttribute(graph, attributeNameIdentifier);
 		classNode.has(attributeNode);
 		final Runnable testExecutor = () -> {
@@ -68,7 +69,7 @@ final class AdviceApiCodeComputeFieldSpecificationTestArgumentsProvider implemen
 			final var fieldName = "testField";
 			final var fieldTypeName = "String";
 			final var attributeNodeActual =
-					AdviceApi.Code.computeFieldSpecification(graph, classNameFullyQualified, fieldName, fieldTypeName);
+					AdviceApiCode.computeFieldSpecification(graph, classNameFullyQualified, fieldName, fieldTypeName);
 
 			final var classNodeActualOptional = attributeNodeActual.getClassNode();
 			assertTrue(classNodeActualOptional.isPresent());
@@ -95,7 +96,7 @@ final class AdviceApiCodeComputeFieldSpecificationTestArgumentsProvider implemen
 			final var fieldName = "testField";
 			final var fieldTypeName = "String";
 			assertThrows(AdviceApiCodeClassSpecificationNotFoundException.class, () -> {
-				AdviceApi.Code.computeFieldSpecification(graph, classNameFullyQualified, fieldName, fieldTypeName);
+				AdviceApiCode.computeFieldSpecification(graph, classNameFullyQualified, fieldName, fieldTypeName);
 			});
 		};
 

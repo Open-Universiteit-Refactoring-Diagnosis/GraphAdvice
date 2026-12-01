@@ -1,4 +1,4 @@
-package nl.ou.refactoring.advice.api;
+package nl.ou.refactoring.advice.api.code;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -27,7 +27,7 @@ final class AdviceApiCodeComputeMethodSpecificationTestArgumentsProvider impleme
 			GraphNodePackage.parse(graph, packageName);
 			final var packageNode = graph.getNode(packageName, GraphNodePackage.class).get();
 			final var className = "TestClass";
-			final var classNameIdentifier = AdviceApi.Code.computeIdentifier(graph, className);
+			final var classNameIdentifier = AdviceApiCode.computeIdentifier(graph, className);
 			final var classNode = new GraphNodeClass(graph, classNameIdentifier);
 			packageNode.has(classNode);
 			final var operationsBefore = classNode.getOperationNodes();
@@ -38,7 +38,7 @@ final class AdviceApiCodeComputeMethodSpecificationTestArgumentsProvider impleme
 			final List<GraphNodeOperationParameterSignature> methodParameters = List.of();
 			final var operationAccessModifier = GraphNodeCodeAccessModifier.PUBLIC;
 			final var operationNodeActual =
-					AdviceApi.Code.computeMethodSpecification(
+					AdviceApiCode.computeMethodSpecification(
 							graph,
 							classNameFullyQualified,
 							methodName,
@@ -59,12 +59,12 @@ final class AdviceApiCodeComputeMethodSpecificationTestArgumentsProvider impleme
 			GraphNodePackage.parse(graph, packageName);
 			final var packageNode = graph.getNode(packageName, GraphNodePackage.class).get();
 			final var className = "TestClass";
-			final var classNameIdentifier = AdviceApi.Code.computeIdentifier(graph, className);
+			final var classNameIdentifier = AdviceApiCode.computeIdentifier(graph, className);
 			final var classNode = new GraphNodeClass(graph, classNameIdentifier);
 			packageNode.has(classNode);
 
 			final var methodName = "testMethod";
-			final var methodNameIdentifier = AdviceApi.Code.computeIdentifier(graph, methodName);
+			final var methodNameIdentifier = AdviceApiCode.computeIdentifier(graph, methodName);
 			final var operationNode = new GraphNodeOperation(graph, methodNameIdentifier);
 			classNode.has(operationNode);
 			final var operationsBefore = classNode.getOperationNodes();
@@ -74,7 +74,7 @@ final class AdviceApiCodeComputeMethodSpecificationTestArgumentsProvider impleme
 			final List<GraphNodeOperationParameterSignature> methodParameters = List.of();
 			final var operationAccessModifier = GraphNodeCodeAccessModifier.PUBLIC;
 			final var operationNodeActual =
-					AdviceApi.Code.computeMethodSpecification(
+					AdviceApiCode.computeMethodSpecification(
 							graph,
 							classNameFullyQualified,
 							methodName,
@@ -96,12 +96,12 @@ final class AdviceApiCodeComputeMethodSpecificationTestArgumentsProvider impleme
 			GraphNodePackage.parse(graph, packageName);
 			final var packageNode = graph.getNode(packageName, GraphNodePackage.class).get();
 			final var className = "TestClass";
-			final var classNameIdentifier = AdviceApi.Code.computeIdentifier(graph, className);
+			final var classNameIdentifier = AdviceApiCode.computeIdentifier(graph, className);
 			final var classNode = new GraphNodeClass(graph, classNameIdentifier);
 			packageNode.has(classNode);
 
 			final var methodName = "testMethod";
-			final var methodNameIdentifier = AdviceApi.Code.computeIdentifier(graph, methodName);
+			final var methodNameIdentifier = AdviceApiCode.computeIdentifier(graph, methodName);
 			final var operationAccessModifier = GraphNodeCodeAccessModifier.PUBLIC;
 
 			// No parameters
@@ -112,12 +112,12 @@ final class AdviceApiCodeComputeMethodSpecificationTestArgumentsProvider impleme
 			// Two parameters
 			final var operationParameterOneName = "one";
 			final var operationParameterOneNameIdentifier =
-					AdviceApi.Code.computeIdentifier(graph, operationParameterOneName);
+					AdviceApiCode.computeIdentifier(graph, operationParameterOneName);
 			final var operationParameterOneNode =
 					new GraphNodeOperationParameter(graph, operationParameterOneNameIdentifier);
 			final var operationParameterTwoName = "two";
 			final var operationParameterTwoNameIdentifier =
-					AdviceApi.Code.computeIdentifier(graph, operationParameterTwoName);
+					AdviceApiCode.computeIdentifier(graph, operationParameterTwoName);
 			final var operationParameterTwoNode =
 					new GraphNodeOperationParameter(graph, operationParameterTwoNameIdentifier);
 			final var operationWithTwoParametersNode =
@@ -134,7 +134,7 @@ final class AdviceApiCodeComputeMethodSpecificationTestArgumentsProvider impleme
 			final var classNameFullyQualified = packageName + "." + className;
 			final List<GraphNodeOperationParameterSignature> methodParameters = List.of();
 			final var operationNodeActual =
-					AdviceApi.Code.computeMethodSpecification(
+					AdviceApiCode.computeMethodSpecification(
 							graph,
 							classNameFullyQualified,
 							methodName,

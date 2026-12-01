@@ -1,4 +1,4 @@
-package nl.ou.refactoring.advice.api;
+package nl.ou.refactoring.advice.api.text;
 
 import java.net.URI;
 

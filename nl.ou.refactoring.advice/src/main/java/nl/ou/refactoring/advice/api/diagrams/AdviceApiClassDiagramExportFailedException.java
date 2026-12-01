@@ -1,8 +1,9 @@
-package nl.ou.refactoring.advice.api;
+package nl.ou.refactoring.advice.api.diagrams;
 
 import java.text.MessageFormat;
 
 import nl.ou.refactoring.advice.Graph;
+import nl.ou.refactoring.advice.api.AdviceApiException;
 import nl.ou.refactoring.advice.resources.ResourceProvider;
 
 /**
@@ -21,7 +22,8 @@ public final class AdviceApiClassDiagramExportFailedException extends AdviceApiE
 	private final Graph graph;
 
 	/**
-	 * Initialises a new instance of {@link AdviceApiClassDiagramExportFailedException}.
+	 * Initialises a new instance of
+	 * {@link AdviceApiClassDiagramExportFailedException}.
 	 * 
 	 * @param cause The cause of the exception.
 	 */

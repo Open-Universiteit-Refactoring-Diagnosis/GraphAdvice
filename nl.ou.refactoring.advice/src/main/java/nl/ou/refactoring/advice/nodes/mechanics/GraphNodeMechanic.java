@@ -107,4 +107,48 @@ public abstract class GraphNodeMechanic extends GraphNodeBase {
 	public boolean isFinalising() {
 		return this.getSucceeding().map((node) -> node instanceof GraphNodeRefactoringEnd).orElse(false);
 	}
+
+	/**
+	 * Indicates whether this workflow action is preceded by the specified workflow
+	 * action.
+	 * 
+	 * @param workflowAction The workflow action that may or may not precede the
+	 *                       current workflow action.
+	 * @return True if the specified workflow action precedes the current workflow
+	 *         action, false if not.
+	 */
+	public boolean isPrecededBy(GraphNodeMechanicAction workflowAction) {
+		return this.getPrecedingLength(workflowAction) > 0;
+	}
+
+	/**
+	 * Indicates whether this workflow action is succeeded by the specified workflow
+	 * action.
+	 * 
+	 * @param workflowAction The workflow action that may or may not succeed the
+	 *                       current workflow action.
+	 * @return True if the specified workflow action succeeds the current workflow
+	 *         action, false if not.
+	 */
+	public boolean isSucceededBy(GraphNodeMechanicAction workflowAction) {
+		return this.getSucceedingLength(workflowAction) > 0;
+	}
+
+	/**
+	 * Chains a workflow step to this workflow step. If the relationship already
+	 * exists, no edges will be added to the graph and the existing edge will be
+	 * returned.
+	 * 
+	 * @param next The next workflow step in the chain.
+	 * @return An edge {@link GraphEdgePrecedes} that is connected to this node and
+	 *         the next node.
+	 * @throws ArgumentNullException Thrown if next is null.
+	 */
+	public GraphEdgePrecedes precedes(GraphNodeMechanicAction next) throws ArgumentNullException {
+		return this.graph.computeEdge(
+				this,
+				next,
+				(sourceNode, destinationNode) -> new GraphEdgePrecedes(sourceNode, destinationNode),
+				GraphEdgePrecedes.class);
+	}
 }

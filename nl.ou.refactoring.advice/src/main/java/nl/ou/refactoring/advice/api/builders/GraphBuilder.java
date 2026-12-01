@@ -6,6 +6,7 @@ import nl.ou.refactoring.advice.Graph;
 import nl.ou.refactoring.advice.api.AdviceApi;
 import nl.ou.refactoring.advice.api.RefactoringTemplateIdentifier;
 import nl.ou.refactoring.advice.api.RefactoringTemplateUndefinedException;
+import nl.ou.refactoring.advice.api.code.AdviceApiCode;
 import nl.ou.refactoring.advice.contracts.ArgumentEmptyException;
 import nl.ou.refactoring.advice.contracts.ArgumentGuard;
 import nl.ou.refactoring.advice.contracts.ArgumentNullException;
@@ -124,7 +125,7 @@ public class GraphBuilder {
 			this.workflowLastNode = Optional.of(microstepAddClass);
 		}
 
-		final var classNode = AdviceApi.Code.computeClassSpecification(this.graph, packageName, className);
+		final var classNode = AdviceApiCode.computeClassSpecification(this.graph, packageName, className);
 		microstepAddClass.adds(classNode);
 		return new GraphBuilderClassBuilder(this, classNode);
 	}
@@ -142,7 +143,7 @@ public class GraphBuilder {
 	public GraphBuilderClassBuilder computeClass(String packageName, String className) {
 		ArgumentGuard.requireNotNullEmptyOrWhiteSpace(packageName, "packageName");
 		ArgumentGuard.requireNotNullEmptyOrWhiteSpace(className, "className");
-		final var classNode = AdviceApi.Code.computeClassSpecification(this.graph, packageName, className);
+		final var classNode = AdviceApiCode.computeClassSpecification(this.graph, packageName, className);
 		return new GraphBuilderClassBuilder(this, classNode);
 	}
 

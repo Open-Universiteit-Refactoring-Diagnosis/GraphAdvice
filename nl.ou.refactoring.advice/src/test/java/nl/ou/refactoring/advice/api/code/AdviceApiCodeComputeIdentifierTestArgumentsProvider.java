@@ -1,4 +1,4 @@
-package nl.ou.refactoring.advice.api;
+package nl.ou.refactoring.advice.api.code;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -19,7 +19,7 @@ final class AdviceApiCodeComputeIdentifierTestArgumentsProvider implements Argum
 		final Runnable testExecutor = () -> {
 			final var graph = new Graph("Test Graph");
 			final var identifier = "testIdentifier";
-			final var identifierNode = AdviceApi.Code.computeIdentifier(graph, identifier);
+			final var identifierNode = AdviceApiCode.computeIdentifier(graph, identifier);
 			assertNotNull(identifierNode);
 			final var identifierNodeUUID = identifierNode.getId();
 			final var identifierNodes =
@@ -39,7 +39,7 @@ final class AdviceApiCodeComputeIdentifierTestArgumentsProvider implements Argum
 			final var graph = new Graph("Test Graph");
 			final var identifier = "testIdentifier";
 			final var identifierNode = GraphNodeIdentifier.computeIdentifier(graph, identifier);
-			final var identifierNodeNext = AdviceApi.Code.computeIdentifier(graph, identifier);
+			final var identifierNodeNext = AdviceApiCode.computeIdentifier(graph, identifier);
 			assertNotNull(identifierNodeNext);
 			assertEquals(identifierNode.getId(), identifierNodeNext.getId());
 			assertEquals(identifierNode.getIdentifier(), identifierNodeNext.getIdentifier());

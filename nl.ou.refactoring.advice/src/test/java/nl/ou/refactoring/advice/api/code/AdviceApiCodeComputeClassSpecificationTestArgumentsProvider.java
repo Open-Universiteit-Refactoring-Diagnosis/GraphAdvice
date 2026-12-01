@@ -1,4 +1,4 @@
-package nl.ou.refactoring.advice.api;
+package nl.ou.refactoring.advice.api.code;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ArgumentsProvider;
 import org.junit.jupiter.params.support.ParameterDeclarations;
 
 import nl.ou.refactoring.advice.Graph;
+import nl.ou.refactoring.advice.api.AdviceApiCodePackageSpecificationNotFoundException;
 import nl.ou.refactoring.advice.nodes.code.GraphNodePackage;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
 
@@ -22,7 +23,7 @@ final class AdviceApiCodeComputeClassSpecificationTestArgumentsProvider implemen
 		GraphNodePackage.parse(graph, packageName);
 		final var className = "NewTestClass";
 		final Runnable testExecutor = () -> {
-			final var classNodeActual = AdviceApi.Code.computeClassSpecification(graph, packageName, className);
+			final var classNodeActual = AdviceApiCode.computeClassSpecification(graph, packageName, className);
 
 			final var packageNodeActualOptional = classNodeActual.getPackageNode();
 			assertTrue(packageNodeActualOptional.isPresent());
@@ -42,12 +43,12 @@ final class AdviceApiCodeComputeClassSpecificationTestArgumentsProvider implemen
 		GraphNodePackage.parse(graph, packageName);
 		final var packageNode = graph.getNode(packageName, GraphNodePackage.class).get();
 		final var className = "ExistingTestClass";
-		final var classNameIdentifier = AdviceApi.Code.computeIdentifier(graph, className);
+		final var classNameIdentifier = AdviceApiCode.computeIdentifier(graph, className);
 		final var classNode = new GraphNodeClass(graph, classNameIdentifier);
 		packageNode.has(classNode);
 
 		final Runnable testExecutor = () -> {
-			final var classNodeActual = AdviceApi.Code.computeClassSpecification(graph, packageName, className);
+			final var classNodeActual = AdviceApiCode.computeClassSpecification(graph, packageName, className);
 
 			final var packageNodeActualOptional = classNodeActual.getPackageNode();
 			assertTrue(packageNodeActualOptional.isPresent());
@@ -70,7 +71,7 @@ final class AdviceApiCodeComputeClassSpecificationTestArgumentsProvider implemen
 
 		final Runnable testExecutor = () -> {
 			assertThrows(AdviceApiCodePackageSpecificationNotFoundException.class, () -> {
-				AdviceApi.Code.computeClassSpecification(graph, packageName, className);
+				AdviceApiCode.computeClassSpecification(graph, packageName, className);
 			});
 		};
 

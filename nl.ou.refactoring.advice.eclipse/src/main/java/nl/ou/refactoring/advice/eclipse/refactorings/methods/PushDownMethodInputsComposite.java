@@ -15,9 +15,15 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 
 import nl.ou.refactoring.advice.Graph;
+import nl.ou.refactoring.advice.api.code.AdviceApiCode;
+import nl.ou.refactoring.advice.api.mechanics.AdviceApiMechanics;
 import nl.ou.refactoring.advice.eclipse.refactorings.GraphChangedEvent;
+import nl.ou.refactoring.advice.eclipse.refactorings.GraphNodeCodeAccessModifierAdapter;
 import nl.ou.refactoring.advice.eclipse.refactorings.RefactoringInputsComposite;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerDoubleDefinition;
+import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddMethod;
+import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveMethod;
 
 /**
  * A composite for inputs of a Push Down Method refactoring.
@@ -147,25 +153,77 @@ public final class PushDownMethodInputsComposite extends RefactoringInputsCompos
 									() -> new RuntimeException(
 											"Could not find class node '" + declaringClassFQName + "'"));
 
-			// Get selected Method
-			final var selectedMethodName = selectedMethod.getElementName();
-			final var selectedOperationNode =
+			// Get operation node from Code Context that represents the selected method.
+			final var methodSelectedName = selectedMethod.getElementName();
+			final var methodSelectedAccessModifier =
+					GraphNodeCodeAccessModifierAdapter.getAccessModifier(selectedMethod);
+			AdviceApiCode.computeMethodSpecification(
+					graphClone,
+					declaringClassFQName,
+					methodSelectedName,
+					new ArrayList<>(), // TODO method arguments
+					methodSelectedAccessModifier);
+			final var operationNodeSelected =
 					declaringClassNode.getOperationNodes()
 							.stream()
-							.filter((on) -> on.getOperationName().equals(selectedMethodName))
+							.filter((on) -> on.getOperationName().equals(methodSelectedName))
 							.findAny()
 							.orElseThrow(
 									() -> new RuntimeException(
-											"Could not find method '" + selectedMethodName + "' associated with class '"
+											"Could not find method '" + methodSelectedName + "' associated with class '"
 													+ declaringClassFQName + "'"));
 
 			// Get target Class
 			final var targetClassFQName = targetClass.getFullyQualifiedName();
-			final var targetClassNode =
+			final var classNodeTarget =
 					graphClone.getNode(targetClassFQName, GraphNodeClass.class)
 							.orElseThrow(
 									() -> new RuntimeException(
 											"Could not find class node '" + targetClassFQName + "'"));
+
+			// Get microstep nodes and associate them with the appropriate Code Context
+			// nodes.
+			final var microstepAddMethod =
+					AdviceApiMechanics.getMicrostepSingle(graphClone, GraphNodeMicrostepAddMethod.class);
+			final var operationNodeMoved = operationNodeSelected.clone(graphClone);
+			microstepAddMethod.adds(operationNodeMoved);
+			classNodeTarget.has(operationNodeMoved);
+			final var microstepRemoveMethod =
+					AdviceApiMechanics.getMicrostepSingle(graphClone, GraphNodeMicrostepRemoveMethod.class);
+			microstepRemoveMethod.removes(operationNodeSelected);
+
+			// Get advice from ReFRA.
+			/*
+			 * final var methodProgramLocation = new ProgramLocation(); final var
+			 * methodSpecification = new MethodSpecification(methodProgramLocation); final
+			 * var classDestinationProgramLocation = new ProgramLocation(); final var
+			 * classDestinationSpecification = new
+			 * ClassSpecification(classDestinationProgramLocation); final var
+			 * pullUpMethodRefactoring = new PullUpMethod(methodSpecification,
+			 * classDestinationSpecification);
+			 * 
+			 * final var refraAdvisorService = Activator.getAdvisorService();
+			 * refraAdvisorService.register((advisor) -> { advisor.addAdvisorListener(new
+			 * AdvisorListener() {
+			 * 
+			 * @Override public void onDangersChanged(List<Danger> dangers) { for (final var
+			 * danger : dangers) { advisor.adviseDanger(danger);
+			 * 
+			 * } }
+			 * 
+			 * @Override public void onAdviceChanged(Advice advice) { final var
+			 * remedialOptions = advice.getRemedialOptions();
+			 * 
+			 * } }); }); refraAdvisorService.start(pullUpMethodRefactoring,
+			 * selectedMethod.getJavaProject());
+			 */
+
+			// Simulate dangers
+			// TODO remove when ReFRA supports Push Down Method
+			final var doubleDefinitionDanger = new GraphNodeDangerDoubleDefinition(graphClone);
+			microstepAddMethod.causes(doubleDefinitionDanger);
+			doubleDefinitionDanger.affects(operationNodeMoved);
+			doubleDefinitionDanger.affects(operationNodeSelected);
 
 			// Emit Graph Changed Event
 			this.onGraphChanged(new GraphChangedEvent(graphClone));

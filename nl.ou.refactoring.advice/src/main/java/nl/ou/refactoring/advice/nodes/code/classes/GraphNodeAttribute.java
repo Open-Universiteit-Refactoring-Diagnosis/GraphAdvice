@@ -146,6 +146,8 @@ public final class GraphNodeAttribute extends GraphNodeClassMember {
 		return this.getAttributeName().equals(attributeNode.getAttributeName())
 				&& ((this.getType() == null && attributeNode.getType() == null)
 						|| this.getType().equals(attributeNode.getType()));
+		// TODO include owner class, like in GraphNodeOperation? Then also implement
+		// "equalsThin" method.
 	}
 
 	@Override

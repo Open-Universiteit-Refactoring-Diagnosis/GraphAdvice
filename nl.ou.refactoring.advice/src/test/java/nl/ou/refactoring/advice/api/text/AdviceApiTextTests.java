@@ -1,4 +1,4 @@
-package nl.ou.refactoring.advice.api;
+package nl.ou.refactoring.advice.api.text;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -94,7 +94,7 @@ public final class AdviceApiTextTests {
 	@MethodSource("getGenerateHtmlTestArguments")
 	@DisplayName("Should generate HTML from a Refactoring Advice Graph (RAG)")
 	public void generateHtmlTests(Graph graph, Element containerElement, URI resourceUriPrefix) {
-		final var actual = AdviceApi.Text.generateHtml(graph, containerElement, resourceUriPrefix);
+		final var actual = AdviceApiText.generateHtml(graph, containerElement, resourceUriPrefix);
 		assertNotNull(actual);
 		assertEquals("div", actual.getTagName());
 		final var sectionElements = actual.getElementsByTagName("section");

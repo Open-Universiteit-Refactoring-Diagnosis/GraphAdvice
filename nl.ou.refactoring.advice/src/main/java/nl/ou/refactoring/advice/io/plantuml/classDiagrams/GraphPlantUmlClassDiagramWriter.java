@@ -12,6 +12,9 @@ import org.apache.logging.log4j.Logger;
 
 import nl.ou.refactoring.advice.Graph;
 import nl.ou.refactoring.advice.SortOrder;
+import nl.ou.refactoring.advice.api.mechanics.AdviceApiMechanics;
+import nl.ou.refactoring.advice.api.mechanics.GraphAttributeMove;
+import nl.ou.refactoring.advice.api.mechanics.GraphOperationMove;
 import nl.ou.refactoring.advice.contracts.ArgumentGuard;
 import nl.ou.refactoring.advice.contracts.ArgumentNullException;
 import nl.ou.refactoring.advice.edges.code.operations.expressions.GraphEdgeInvokes;
@@ -41,6 +44,41 @@ public final class GraphPlantUmlClassDiagramWriter extends GraphPlantUmlWriter {
 	private static final String SPRITE_NAME_NEW = "$new";
 	private static final String SPRITE_NAME_REMOVED = "$removed";
 
+	private static String getSanitizedName(GraphNodeCode codeNode) {
+		final var name = switch (codeNode) {
+			case GraphNodeClass classNode -> {
+				final var className = classNode.getClassName();
+				yield className;
+			}
+			default -> codeNode.getCaption();
+		};
+
+		return getSanitizedName(name);
+	}
+
+	private static String getSanitizedName(String name) {
+		return name.replace('*', '_');
+	}
+
+	private static String getStereotypeInlineStyle(GraphNodeClassStereotype stereotype) {
+		return switch (stereotype) {
+			case GraphNodeClassStereotype.BEFORE -> "#DarkGray";
+			case GraphNodeClassStereotype.AFTER -> "#LightGray";
+			case GraphNodeClassStereotype.MITIGATED -> "#LightGreen";
+			default -> "";
+		};
+	}
+
+	private static void pushPackageChildren(
+			GraphNodePackage packageNode,
+			Stack<GraphNodePackagePath> packageNodesPathStack,
+			String packageNodePathCurrent) {
+		for (final var packageNodeChild : packageNode.getPackageNodes()) {
+			final var packageNodeChildPath = packageNodePathCurrent + "." + packageNodeChild.getPackageName();
+			packageNodesPathStack.push(new GraphNodePackagePath(packageNodeChild, packageNodeChildPath));
+		}
+	}
+
 	/**
 	 * Initialises a new instance of {@link GraphPlantUmlClassDiagramWriter}.
 	 * 
@@ -49,6 +87,18 @@ public final class GraphPlantUmlClassDiagramWriter extends GraphPlantUmlWriter {
 	 */
 	public GraphPlantUmlClassDiagramWriter(StringWriter stringWriter) {
 		super(stringWriter);
+	}
+
+	private GraphNodeCode findSubject(GraphNodeCode codeNode) {
+		return switch (codeNode) {
+			case GraphNodePackage pkg -> pkg;
+			case GraphNodeClass cls -> cls;
+			case GraphNodeClassMember member ->
+				member.getClassNode().orElseThrow(() -> new GraphWriterMemberOwningClassMissingException(member));
+			case GraphNodeMethodInvocationExpression methodInvocationExpression ->
+				methodInvocationExpression.getOperationNode();
+			default -> codeNode;
+		};
 	}
 
 	@Override
@@ -70,53 +120,16 @@ public final class GraphPlantUmlClassDiagramWriter extends GraphPlantUmlWriter {
 			this.writePackage(packageNode);
 		}
 
-		// Notes
-		this.writeNotes(graph);
-
 		// Invocations
 		this.writeInvocations(graph);
 
+		// Moves
+		this.writeMoves(graph);
+
+		// Notes
+		this.writeNotes(graph);
+
 		this.writeEndUml();
-	}
-
-	private void writePackage(GraphNodePackage packageNode) throws GraphNodeClassHasMultipleGeneralisationsException {
-		final var packageNodesPathStack = new Stack<GraphNodePackagePath>();
-		packageNodesPathStack.push(new GraphNodePackagePath(packageNode, packageNode.getPackageName())); // root node
-
-		while (!packageNodesPathStack.isEmpty()) {
-			final var packageNodePathCurrent = packageNodesPathStack.pop();
-			final var packageNodeCurrent = packageNodePathCurrent.getPackageNode();
-			final var packagePathCurrent = packageNodePathCurrent.getPath();
-
-			final var classNodes = packageNodeCurrent.getClassNodes();
-			final var hasContents = !classNodes.isEmpty();
-
-			if (hasContents) {
-				this.printLine(String.format("namespace %s {", packagePathCurrent));
-				this.indentIndex++;
-
-				for (final var classNode : classNodes) {
-					this.writeClass(classNode);
-				}
-
-				pushPackageChildren(packageNodeCurrent, packageNodesPathStack, packagePathCurrent);
-
-				this.indentIndex--;
-				this.printLine("}");
-			} else {
-				pushPackageChildren(packageNodeCurrent, packageNodesPathStack, packagePathCurrent);
-			}
-		}
-	}
-
-	private static void pushPackageChildren(
-			GraphNodePackage packageNode,
-			Stack<GraphNodePackagePath> packageNodesPathStack,
-			String packageNodePathCurrent) {
-		for (final var packageNodeChild : packageNode.getPackageNodes()) {
-			final var packageNodeChildPath = packageNodePathCurrent + "." + packageNodeChild.getPackageName();
-			packageNodesPathStack.push(new GraphNodePackagePath(packageNodeChild, packageNodeChildPath));
-		}
 	}
 
 	private void writeClass(GraphNodeClass classNode) throws GraphNodeClassHasMultipleGeneralisationsException {
@@ -226,6 +239,120 @@ public final class GraphPlantUmlClassDiagramWriter extends GraphPlantUmlWriter {
 		}
 	}
 
+	private void writeInvocations(Graph graph) {
+		final var methodInvocationExpressions = graph.getNodes(GraphNodeMethodInvocationExpression.class);
+		for (final var methodInvocationExpression : methodInvocationExpressions) {
+			var invokingMethodName = "";
+			try {
+				final var invokingMethod = methodInvocationExpression.getOperationNode();
+				invokingMethodName = invokingMethod.getOperationName();
+				final var invokingMethodClass = findSubject(invokingMethod);
+				final var invokedMethod = methodInvocationExpression.getInvokedOperationNode();
+				final var invokedMethodClass = findSubject(invokedMethod);
+				this.printLine(
+						String.format(
+								"%s::%s -[dotted]-> %s::%s : %s",
+								getSanitizedName(invokingMethodClass),
+								getSanitizedName(invokingMethod),
+								getSanitizedName(invokedMethodClass),
+								getSanitizedName(invokedMethod),
+								ResourceProvider.GraphEdgeLabels.getLabel(GraphEdgeInvokes.class)));
+			} catch (Exception ex) {
+				ex.printStackTrace();
+				LOGGER.error("Failed to write invocation of method '{}'", invokingMethodName, ex);
+			}
+		}
+	}
+
+	private void writeMoves(Graph graph) {
+		// TODO notes would probably be better
+		LOGGER.debug("Writing code symbols that are moved by the refactoring");
+
+		// Fields
+		final var attributeMoves = AdviceApiMechanics.getMovedAttributes(graph);
+		for (final var attributeMove : attributeMoves) {
+			var attributeName = "";
+			try {
+				final var attributeNodeOrigin = attributeMove.attributeOrigin();
+				attributeName = attributeNodeOrigin.getAttributeName();
+				final var classNodeOrigin = attributeNodeOrigin.getClassNode().get();
+				final var attributeNodeDestination = attributeMove.attributeDestination();
+				final var classNodeDestination = attributeNodeDestination.getClassNode().get();
+				this.printLine(
+						String.format(
+								"%s::%s --> %s::%s : %s",
+								getSanitizedName(classNodeOrigin),
+								getSanitizedName(attributeNodeOrigin),
+								getSanitizedName(classNodeDestination),
+								getSanitizedName(attributeNodeDestination),
+								ResourceProvider.GraphMechanics.getCaption(GraphAttributeMove.class)));
+			} catch (Exception ex) {
+				ex.printStackTrace();
+				LOGGER.error("Failed to write move mechanic for attribute '{}'", attributeName, ex);
+			}
+		}
+
+		// Methods
+		final var operationMoves = AdviceApiMechanics.getMovedOperations(graph);
+		for (final var operationMove : operationMoves) {
+			var operationName = "";
+			try {
+				final var operationNodeOrigin = operationMove.operationOrigin();
+				operationName = operationNodeOrigin.getOperationName();
+				final var classNodeOrigin = operationNodeOrigin.getClassNode().get();
+				final var operationNodeDestination = operationMove.operationDestination();
+				final var classNodeDestination = operationNodeDestination.getClassNode().get();
+				this.printLine(
+						String.format(
+								"%s::%s --> %s::%s : %s",
+								getSanitizedName(classNodeOrigin),
+								getSanitizedName(operationNodeOrigin),
+								getSanitizedName(classNodeDestination),
+								getSanitizedName(operationNodeDestination),
+								ResourceProvider.GraphMechanics.getCaption(GraphOperationMove.class)));
+
+			} catch (Exception ex) {
+				ex.printStackTrace();
+				LOGGER.error("Failed to write move mechanic for operation '{}'", operationName, ex);
+			}
+		}
+	}
+
+	private void writeNoteRelationship(GraphNodeCode codeNode, String noteIdentifier) {
+		switch (codeNode) {
+			case GraphNodeAttribute codeNodeAttribute: {
+				final var codeNodeClass = findSubject(codeNodeAttribute);
+				this.printLine(
+						String.format(
+								"%s::%s .. %s",
+								getSanitizedName(codeNodeClass),
+								getSanitizedName(codeNodeAttribute),
+								getSanitizedName(noteIdentifier)));
+				break;
+			}
+			case GraphNodeClass codeNodeClass: {
+				this.printLine(
+						String.format("%s .. %s", getSanitizedName(codeNodeClass), getSanitizedName(noteIdentifier)));
+				break;
+			}
+			case GraphNodeOperation codeNodeOperation: {
+				final var codeNodeClass = findSubject(codeNodeOperation);
+				this.printLine(
+						String.format(
+								"%s::%s .. %s",
+								getSanitizedName(codeNodeClass),
+								getSanitizedName(codeNodeOperation),
+								getSanitizedName(noteIdentifier)));
+				break;
+			}
+			default: {
+				final var codeNodeSubject = findSubject(codeNode);
+				this.writeNoteRelationship(codeNodeSubject, noteIdentifier);
+				break;
+			}
+		}
+	}
+
 	private void writeNotes(Graph graph) {
 		var noteCounter = 0;
 
@@ -270,100 +397,33 @@ public final class GraphPlantUmlClassDiagramWriter extends GraphPlantUmlWriter {
 		}
 	}
 
-	private void writeNoteRelationship(GraphNodeCode codeNode, String noteIdentifier) {
-		switch (codeNode) {
-			case GraphNodeAttribute codeNodeAttribute: {
-				final var codeNodeClass = findSubject(codeNodeAttribute);
-				this.printLine(
-						String.format(
-								"%s::%s .. %s",
-								getSanitizedName(codeNodeClass),
-								getSanitizedName(codeNodeAttribute),
-								getSanitizedName(noteIdentifier)));
-				break;
-			}
-			case GraphNodeClass codeNodeClass: {
-				this.printLine(
-						String.format("%s .. %s", getSanitizedName(codeNodeClass), getSanitizedName(noteIdentifier)));
-				break;
-			}
-			case GraphNodeOperation codeNodeOperation: {
-				final var codeNodeClass = findSubject(codeNodeOperation);
-				this.printLine(
-						String.format(
-								"%s::%s .. %s",
-								getSanitizedName(codeNodeClass),
-								getSanitizedName(codeNodeOperation),
-								getSanitizedName(noteIdentifier)));
-				break;
-			}
-			default: {
-				final var codeNodeSubject = findSubject(codeNode);
-				this.writeNoteRelationship(codeNodeSubject, noteIdentifier);
-				break;
+	private void writePackage(GraphNodePackage packageNode) throws GraphNodeClassHasMultipleGeneralisationsException {
+		final var packageNodesPathStack = new Stack<GraphNodePackagePath>();
+		packageNodesPathStack.push(new GraphNodePackagePath(packageNode, packageNode.getPackageName())); // root node
+
+		while (!packageNodesPathStack.isEmpty()) {
+			final var packageNodePathCurrent = packageNodesPathStack.pop();
+			final var packageNodeCurrent = packageNodePathCurrent.getPackageNode();
+			final var packagePathCurrent = packageNodePathCurrent.getPath();
+
+			final var classNodes = packageNodeCurrent.getClassNodes();
+			final var hasContents = !classNodes.isEmpty();
+
+			if (hasContents) {
+				this.printLine(String.format("namespace %s {", packagePathCurrent));
+				this.indentIndex++;
+
+				for (final var classNode : classNodes) {
+					this.writeClass(classNode);
+				}
+
+				pushPackageChildren(packageNodeCurrent, packageNodesPathStack, packagePathCurrent);
+
+				this.indentIndex--;
+				this.printLine("}");
+			} else {
+				pushPackageChildren(packageNodeCurrent, packageNodesPathStack, packagePathCurrent);
 			}
 		}
-	}
-
-	private void writeInvocations(Graph graph) {
-		final var methodInvocationExpressions = graph.getNodes(GraphNodeMethodInvocationExpression.class);
-		for (final var methodInvocationExpression : methodInvocationExpressions) {
-			var invokingMethodName = "";
-			try {
-				final var invokingMethod = methodInvocationExpression.getOperationNode();
-				invokingMethodName = invokingMethod.getOperationName();
-				final var invokingMethodClass = findSubject(invokingMethod);
-				final var invokedMethod = methodInvocationExpression.getInvokedOperationNode();
-				final var invokedMethodClass = findSubject(invokedMethod);
-				this.printLine(
-						String.format(
-								"%s::%s -[dotted]-> %s::%s : %s",
-								getSanitizedName(invokingMethodClass),
-								getSanitizedName(invokingMethod),
-								getSanitizedName(invokedMethodClass),
-								getSanitizedName(invokedMethod),
-								ResourceProvider.GraphEdgeLabels.getLabel(GraphEdgeInvokes.class)));
-			} catch (Exception ex) {
-				ex.printStackTrace();
-				LOGGER.error("Failed to write invocation of method '{}'", invokingMethodName, ex);
-			}
-		}
-	}
-
-	private GraphNodeCode findSubject(GraphNodeCode codeNode) {
-		return switch (codeNode) {
-			case GraphNodePackage pkg -> pkg;
-			case GraphNodeClass cls -> cls;
-			case GraphNodeClassMember member ->
-				member.getClassNode().orElseThrow(() -> new GraphWriterMemberOwningClassMissingException(member));
-			case GraphNodeMethodInvocationExpression methodInvocationExpression ->
-				methodInvocationExpression.getOperationNode();
-			default -> codeNode;
-		};
-	}
-
-	private static String getSanitizedName(GraphNodeCode codeNode) {
-		final var name = switch (codeNode) {
-			case GraphNodeClass classNode -> {
-				final var className = classNode.getClassName();
-				yield className;
-			}
-			default -> codeNode.getCaption();
-		};
-
-		return getSanitizedName(name);
-	}
-
-	private static String getSanitizedName(String name) {
-		return name.replace('*', '_');
-	}
-
-	private static String getStereotypeInlineStyle(GraphNodeClassStereotype stereotype) {
-		return switch (stereotype) {
-			case GraphNodeClassStereotype.BEFORE -> "#DarkGray";
-			case GraphNodeClassStereotype.AFTER -> "#LightGray";
-			case GraphNodeClassStereotype.MITIGATED -> "#LightGreen";
-			default -> "";
-		};
 	}
 }
