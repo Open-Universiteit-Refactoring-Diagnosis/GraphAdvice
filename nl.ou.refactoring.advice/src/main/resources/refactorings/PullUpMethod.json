@@ -1,0 +1,63 @@
+{
+	"$schema": ".\\RefactoringAdviceGraph.schema.json",
+	"refactoringName": "Pull Up Method",
+	"nodes": [
+		{
+			"type": "nl.ou.refactoring.advice.nodes.mechanics.GraphNodeRefactoringStart",
+			"edges": [
+				{
+					"type": "nl.ou.refactoring.advice.edges.mechanics.GraphEdgePrecedes",
+					"to": 1
+				}
+			]
+		},
+		{
+			"type": "nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddMethod",
+			"edges": [
+				{
+					"type": "nl.ou.refactoring.advice.edges.mechanics.GraphEdgePrecedes",
+					"to": 2
+				}
+			]
+		},
+		{
+			"type": "nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddMethodBody",
+			"edges": [
+				{
+					"type": "nl.ou.refactoring.advice.edges.mechanics.GraphEdgePrecedes",
+					"to": 3	
+				}
+			]
+		},
+		{
+			"type": "nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveMethodBody",
+			"edges": [
+				{
+					"type": "nl.ou.refactoring.advice.edges.mechanics.GraphEdgePrecedes",
+					"to": 4
+				},
+				{
+					"type": "nl.ou.refactoring.advice.edges.mechanics.GraphEdgeRelatesTo",
+					"to": 2
+				}
+			]
+		},
+		{
+			"type": "nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveMethod",
+			"edges": [
+				{
+					"type": "nl.ou.refactoring.advice.edges.mechanics.GraphEdgePrecedes",
+					"to": 5
+				},
+				{
+					"type": "nl.ou.refactoring.advice.edges.mechanics.GraphEdgeRelatesTo",
+					"to": 1
+				}
+			]
+		},
+		{
+			"type": "nl.ou.refactoring.advice.nodes.mechanics.GraphNodeRefactoringEnd",
+			"edges": []
+		}
+	]
+}

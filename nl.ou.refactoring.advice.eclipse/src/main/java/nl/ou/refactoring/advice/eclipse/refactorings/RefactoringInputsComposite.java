@@ -18,8 +18,9 @@ public abstract class RefactoringInputsComposite extends Composite {
 
 	/**
 	 * Initialises a new instance of {@link RefactoringInputsComposite}.
+	 * 
 	 * @param parent The parent composite.
-	 * @param graph The Refactoring Advice Graph.
+	 * @param graph  The Refactoring Advice Graph.
 	 * @throws IllegalArgumentException Thrown if parent or graph is null.
 	 */
 	protected RefactoringInputsComposite(Composite parent, Graph graph) throws IllegalArgumentException {
@@ -27,9 +28,10 @@ public abstract class RefactoringInputsComposite extends Composite {
 		ArgumentGuard.requireNotNull(graph, "graph");
 		this.graph = graph;
 	}
-	
+
 	/**
 	 * Gets the Refactoring Advice Graph.
+	 * 
 	 * @return The Refactoring Advice Graph.
 	 */
 	protected final Graph getGraph() {
@@ -38,6 +40,7 @@ public abstract class RefactoringInputsComposite extends Composite {
 
 	/**
 	 * Triggers a {@link GraphChangedEvent}.
+	 * 
 	 * @param event The triggered event.
 	 */
 	protected void onGraphChanged(GraphChangedEvent event) {
@@ -45,9 +48,11 @@ public abstract class RefactoringInputsComposite extends Composite {
 			listener.onGraphChanged(event);
 		}
 	}
-	
+
 	/**
-	 * Adds a listener for a change event if the Refactoring Advice Graph has changed.
+	 * Adds a listener for a change event if the Refactoring Advice Graph has
+	 * changed.
+	 * 
 	 * @param listener The listener to add.
 	 */
 	public final void addGraphChangedListener(GraphChangedListener listener) {

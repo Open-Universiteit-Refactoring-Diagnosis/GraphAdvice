@@ -1,5 +1,7 @@
 package nl.ou.refactoring.advice.eclipse.refactorings.methods;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.eclipse.jdt.core.IMethod;
 import org.eclipse.swt.widgets.Composite;
 
@@ -14,6 +16,8 @@ import nl.ou.refactoring.advice.io.GraphReaderException;
  * Represents a Push Down Method refactoring.
  */
 public final class PushDownMethodRefactoring extends Refactoring {
+	private static final Logger LOGGER = LogManager.getLogger(PushDownMethodRefactoring.class);
+
 	/**
 	 * Initialises a new instance of {@link PushDownMethodRefactoring}.
 	 * 
@@ -29,6 +33,7 @@ public final class PushDownMethodRefactoring extends Refactoring {
 	@Override
 	public RefactoringInputsComposite createComposite(Composite parent) throws ArgumentNullException {
 		ArgumentGuard.requireNotNull(parent, "parent");
+		LOGGER.trace("Creating Push Down Method refactoring inputs composite");
 		return new PushDownMethodInputsComposite(parent, (IMethod) this.getSelectedElement(), this.getGraph());
 	}
 }

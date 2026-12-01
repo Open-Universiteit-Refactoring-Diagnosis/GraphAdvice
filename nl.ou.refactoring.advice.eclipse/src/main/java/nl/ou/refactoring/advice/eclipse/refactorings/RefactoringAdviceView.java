@@ -118,9 +118,11 @@ public final class RefactoringAdviceView {
 			// This composite will contain input controls for refactoring parameters.
 			final var inputsComposite = this.refactoring.createComposite(sashForm);
 			inputsComposite.addGraphChangedListener(event -> {
+				LOGGER.debug("Graph changed");
 				final var changedGraph = event.getGraph();
 				final var changedRefactoringAdviceHtml =
 						renderRefactoringAdviceHtml(changedGraph, this.resourceUriPrefix);
+				LOGGER.trace("Changed HTML: \r\n{}", changedRefactoringAdviceHtml);
 				browser.setText(changedRefactoringAdviceHtml);
 			});
 
@@ -269,7 +271,8 @@ public final class RefactoringAdviceView {
 	private static void openJavaFileInEditor(String path) {
 		try {
 			final var filePathAndLocation = path.split("#");
-			final var file = ResourcesPlugin.getWorkspace().getRoot().getFileForLocation(new Path(filePathAndLocation[0]));
+			final var file =
+					ResourcesPlugin.getWorkspace().getRoot().getFileForLocation(new Path(filePathAndLocation[0]));
 
 			final var workbenchPage = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
 			final var editor = IDE.openEditor(workbenchPage, file);
@@ -283,17 +286,18 @@ public final class RefactoringAdviceView {
 				final var documentRangeStartLineColumn = documentRangeStart.split(":");
 				final var documentRangeEnd = documentRangeStartEnd[1];
 				final var documentRangeEndLineColumn = documentRangeEnd.split(":");
-				
+
 				final var lineStart = Integer.parseInt(documentRangeStartLineColumn[0]);
 				final var columnStart = Integer.parseInt(documentRangeStartLineColumn[1]);
 				final var lineStartRegion = document.getLineInformation(lineStart - 1);
-				final var startOffset = lineStartRegion.getOffset() + Math.min(columnStart - 1, lineStartRegion.getLength());
-				
+				final var startOffset =
+						lineStartRegion.getOffset() + Math.min(columnStart - 1, lineStartRegion.getLength());
+
 				final var lineEnd = Integer.parseInt(documentRangeEndLineColumn[0]);
 				final var columnEnd = Integer.parseInt(documentRangeEndLineColumn[1]);
 				final var lineEndRegion = document.getLineInformation(lineEnd - 1);
 				final var endOffset = lineEndRegion.getOffset() + Math.min(columnEnd - 1, lineEndRegion.getLength());
-				
+
 				textEditor.selectAndReveal(startOffset, endOffset - startOffset + 1);
 			}
 		} catch (CoreException e) {
