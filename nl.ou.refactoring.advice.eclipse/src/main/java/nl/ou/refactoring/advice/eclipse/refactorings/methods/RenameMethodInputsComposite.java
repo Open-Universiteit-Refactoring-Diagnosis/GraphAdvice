@@ -1,6 +1,7 @@
 package nl.ou.refactoring.advice.eclipse.refactorings.methods;
 
 import java.util.ArrayList;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
@@ -15,6 +16,9 @@ import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Text;
 
 import nl.ou.refactoring.advice.Graph;
+import nl.ou.refactoring.advice.api.mechanics.GraphOperationRename;
+import nl.ou.refactoring.advice.contracts.ArgumentGuard;
+import nl.ou.refactoring.advice.contracts.ArgumentNullException;
 import nl.ou.refactoring.advice.contracts.ArgumentPatternException;
 import nl.ou.refactoring.advice.eclipse.TypeSignatureResolver;
 import nl.ou.refactoring.advice.eclipse.refactorings.GraphChangedEvent;
@@ -25,17 +29,13 @@ import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperation;
 import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperationParameter;
 import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperationParameterSignature;
 import nl.ou.refactoring.advice.nodes.code.tokens.GraphNodeIdentifier;
-import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.validation.GraphNodeDangerDoubleDefinitionPresentWhenRequiredValidator;
-import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.validation.GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddMethod;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveMethod;
-import nl.ou.refactoring.advice.validation.GraphValidationEngine;
-import nl.ou.refactoring.advice.validation.GraphValidationFixableResult;
 
 /**
  * A composite for inputs of a Rename Method refactoring.
  */
-public final class RenameMethodInputsComposite extends RefactoringInputsComposite {
+public final class RenameMethodInputsComposite extends RefactoringInputsComposite<GraphOperationRename> {
 	private static final Logger LOGGER = LogManager.getLogger(RenameMethodInputsComposite.class);
 	private final Label originalNameLabelWidget;
 	private final Label originalNameValueLabelWidget;
@@ -45,14 +45,24 @@ public final class RenameMethodInputsComposite extends RefactoringInputsComposit
 	/**
 	 * Initialises a new instance of {@link RenameMethodInputsComposite}.
 	 * 
-	 * @param parent         The parent composite.
-	 * @param selectedMethod The selected method for renaming.
-	 * @param graph          The Refactoring Advice Graph.
-	 * @throws IllegalArgumentException Thrown if parent or graph is null.
+	 * @param parent              The parent composite.
+	 * @param selectedMethod      The selected method for renaming.
+	 * @param graph               The Refactoring Advice Graph (RAG).
+	 * @param dangersDelegate     A delegate method that inserts relevant danger
+	 *                            nodes to the Refactoring Advice Graph (RAG).
+	 * @param resolutionsDelegate A delegate method that inserts relevant resolution
+	 *                            nodes to the Refactoring Advice Graph (RAG).
+	 * @throws ArgumentNullException Thrown if parent, selectedMethod, graph,
+	 *                               dangersDelegate or resolutionsDelegate is null.
 	 */
-	public RenameMethodInputsComposite(Composite parent, IMethod selectedMethod, Graph graph)
-			throws IllegalArgumentException {
-		super(parent, graph);
+	public RenameMethodInputsComposite(
+			final Composite parent,
+			final IMethod selectedMethod,
+			final Graph graph,
+			final BiConsumer<Graph, GraphOperationRename> dangersDelegate,
+			final BiConsumer<Graph, GraphOperationRename> resolutionsDelegate) throws ArgumentNullException {
+		super(parent, graph, dangersDelegate, resolutionsDelegate);
+		ArgumentGuard.requireNotNull(selectedMethod, "selectedMethod");
 
 		final var gridLayout = new GridLayout(2, false);
 		gridLayout.marginWidth = 5;
@@ -131,16 +141,16 @@ public final class RenameMethodInputsComposite extends RefactoringInputsComposit
 						graphClone.getNodes(GraphNodeMicrostepRemoveMethod.class).stream().findAny().get();
 				removeMethodNode.removes(operationNodeSelected);
 
-				// Validate and fix risk.
-				final var validationEngine = new GraphValidationEngine();
-				validationEngine.addValidator(GraphNodeDangerDoubleDefinitionPresentWhenRequiredValidator.INSTANCE);
-				validationEngine.addValidator(GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator.INSTANCE);
-				final var validationResults = validationEngine.validate(graphClone);
-				for (final var validationResult : validationResults) {
-					if (!validationResult.getIsValid() && validationResult instanceof GraphValidationFixableResult) {
-						((GraphValidationFixableResult) validationResult).fix(false); // Graph is already a clone.
-					}
-				}
+				// Mechanic
+				final var renameMechanic = new GraphOperationRename(operationNodeSelected, operationNodeRenamed);
+
+				// Insert relevant dangers.
+				LOGGER.debug("Calling dangers delegate for inserting relevant danger nodes");
+				this.dangersDelegate.accept(graphClone, renameMechanic);
+
+				// Insert relevant resolutions.
+				LOGGER.debug("Calling resolutions delegate for inserting relevant resolution nodes");
+				this.resolutionsDelegate.accept(graphClone, renameMechanic);
 
 				// Emit Graph Changed event.
 				this.onGraphChanged(new GraphChangedEvent(graphClone));

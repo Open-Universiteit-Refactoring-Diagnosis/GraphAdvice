@@ -24,24 +24,11 @@ public final class GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator 
 	 */
 	public static final GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator INSTANCE = new GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator();
 
-	/**
-	 * Initialises a new instance of
-	 * {@link GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator}.
-	 */
-	private GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator() {
-	}
-
-	@Override
-	public List<GraphValidationResult> validate(Graph graph) throws ArgumentNullException {
-		ArgumentGuard.requireNotNull(graph, "graph");
-		
-		final var results = new ArrayList<GraphValidationResult>();
-		
-		validateClasses(graph, results);
-		validateOperations(graph, results);
-		validateAttributes(graph, results);
-		
-		return results;
+	private static void validateAttributes(final Graph graph, final List<GraphValidationResult> results) {
+		final var removeFieldNodes = graph.getNodes(GraphNodeMicrostepRemoveField.class);
+		for (final var removeFieldNode : removeFieldNodes) {
+			// TODO find references, add validation result for each reference
+		}
 	}
 
 	private static void validateClasses(final Graph graph, final List<GraphValidationResult> results) {
@@ -51,7 +38,7 @@ public final class GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator 
 			// TODO find references, add validation result for each reference
 		}
 	}
-	
+
 	private static void validateOperations(final Graph graph, final List<GraphValidationResult> results) {
 		final var removeMethodNodes = graph.getNodes(GraphNodeMicrostepRemoveMethod.class);
 		for (final var removeMethodNode : removeMethodNodes) {
@@ -73,10 +60,24 @@ public final class GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator 
 		}
 	}
 	
-	private static void validateAttributes(final Graph graph, final List<GraphValidationResult> results) {
-		final var removeFieldNodes = graph.getNodes(GraphNodeMicrostepRemoveField.class);
-		for (final var removeFieldNode : removeFieldNodes) {
-			// TODO find references, add validation result for each reference
-		}
+	/**
+	 * Initialises a new instance of
+	 * {@link GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator}.
+	 */
+	private GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator() {
+		// NOOP
+	}
+	
+	@Override
+	public List<GraphValidationResult> validate(Graph graph) throws ArgumentNullException {
+		ArgumentGuard.requireNotNull(graph, "graph");
+		
+		final var results = new ArrayList<GraphValidationResult>();
+		
+		validateClasses(graph, results);
+		validateOperations(graph, results);
+		validateAttributes(graph, results);
+		
+		return results;
 	}
 }

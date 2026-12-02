@@ -1,6 +1,7 @@
 package nl.ou.refactoring.advice.eclipse.refactorings.methods;
 
 import java.util.ArrayList;
+import java.util.function.BiConsumer;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -17,37 +18,69 @@ import org.eclipse.swt.widgets.Label;
 import nl.ou.refactoring.advice.Graph;
 import nl.ou.refactoring.advice.api.code.AdviceApiCode;
 import nl.ou.refactoring.advice.api.mechanics.AdviceApiMechanics;
+import nl.ou.refactoring.advice.api.mechanics.GraphOperationMove;
+import nl.ou.refactoring.advice.contracts.ArgumentNullException;
 import nl.ou.refactoring.advice.eclipse.refactorings.GraphChangedEvent;
 import nl.ou.refactoring.advice.eclipse.refactorings.GraphNodeCodeAccessModifierAdapter;
 import nl.ou.refactoring.advice.eclipse.refactorings.RefactoringInputsComposite;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
-import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerDoubleDefinition;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddMethod;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveMethod;
 
 /**
  * A composite for inputs of a Push Down Method refactoring.
  */
-public final class PushDownMethodInputsComposite extends RefactoringInputsComposite {
+public final class PushDownMethodInputsComposite extends RefactoringInputsComposite<GraphOperationMove> {
 	private static final Logger LOGGER = LogManager.getLogger(PushDownMethodInputsComposite.class);
-	private final Label selectedMethodNameLabelWidget;
-	private final Label selectedMethodNameValueLabelWidget;
+
+	private static IType[] getAllDescendantsOfMethodDeclaringClass(IMethod selectedMethod, IProgressMonitor monitor) {
+		final var result = new ArrayList<IType>();
+		try {
+			LOGGER.debug(
+					"Finding descendants of declaring class '{}' of method '{}' to push down",
+					selectedMethod.getDeclaringType().getFullyQualifiedName(),
+					selectedMethod.getElementName());
+			final var declaringClass = selectedMethod.getDeclaringType();
+			final var hierarchy = declaringClass.newTypeHierarchy(monitor);
+			final var allSubtypes = hierarchy.getAllSubtypes(declaringClass);
+			for (final var subtype : allSubtypes) {
+				result.add(subtype);
+			}
+		} catch (Exception ex) {
+			LOGGER.error("Failed to scan all descendants of declaring class", ex);
+			ex.printStackTrace();
+		}
+		return result.toArray(new IType[] {});
+	}
+
 	private final Label selectedMethodDeclaringClassNameLabelWidget;
 	private final Label selectedMethodDeclaringClassValueLabelWidget;
-	private final Label targetClassLabelWidget;
+	private final Label selectedMethodNameLabelWidget;
+	private final Label selectedMethodNameValueLabelWidget;
 	private final Combo targetClassComboWidget;
+
+	private final Label targetClassLabelWidget;
 
 	/**
 	 * Initialises a new instance of {@link PushDownMethodInputsComposite}.
 	 *
-	 * @param parent         The parent composite.
-	 * @param selectedMethod The selected method for pushing down.
-	 * @param graph          The Refactoring Advice Graph.
-	 * @throws IllegalArgumentException Thrown if parent or graph is null.
+	 * @param parent              The parent composite.
+	 * @param selectedMethod      The selected method for pushing down.
+	 * @param graph               The Refactoring Advice Graph (RAG).
+	 * @param dangersDelegate     A delegate method that inserts relevant danger
+	 *                            nodes to the Refactoring Advice Graph (RAG).
+	 * @param resolutionsDelegate A delegate method that inserts relevant resolution
+	 *                            nodes to the Refactoring Advice Graph (RAG).
+	 * @throws ArgumentNullException Thrown if parent, graph, dangersDelegate or
+	 *                               resolutionsDelegate is null.
 	 */
-	public PushDownMethodInputsComposite(Composite parent, IMethod selectedMethod, Graph graph)
-			throws IllegalArgumentException {
-		super(parent, graph);
+	public PushDownMethodInputsComposite(
+			final Composite parent,
+			final IMethod selectedMethod,
+			final Graph graph,
+			final BiConsumer<Graph, GraphOperationMove> dangersDelegate,
+			final BiConsumer<Graph, GraphOperationMove> resolutionsDelegate) throws ArgumentNullException {
+		super(parent, graph, dangersDelegate, resolutionsDelegate);
 
 		final var selectedMethodName = selectedMethod.getElementName();
 		final var selectedMethodDeclaringClass = selectedMethod.getDeclaringType();
@@ -99,8 +132,8 @@ public final class PushDownMethodInputsComposite extends RefactoringInputsCompos
 			 * progressMonitorDialog.run(true, true, runnable);
 			 */
 		} catch (Exception ex) {
-			LOGGER.error("Failed to populate target class combo", ex);
 			ex.printStackTrace();
+			LOGGER.error("Failed to populate target class combo", ex);
 		}
 		this.targetClassComboWidget.addModifyListener((_) -> {
 			try {
@@ -112,32 +145,12 @@ public final class PushDownMethodInputsComposite extends RefactoringInputsCompos
 				}
 				this.updateGraph(selectedMethod, targetClass, graph);
 			} catch (Exception ex) {
+				ex.printStackTrace();
 				LOGGER.error(
 						"Failed to update Refactoring Advice Graph after selecting a new target class to push method down to.",
 						ex);
-				ex.printStackTrace();
 			}
 		});
-	}
-
-	private static IType[] getAllDescendantsOfMethodDeclaringClass(IMethod selectedMethod, IProgressMonitor monitor) {
-		final var result = new ArrayList<IType>();
-		try {
-			LOGGER.debug(
-					"Finding descendants of declaring class '{}' of method '{}' to push down",
-					selectedMethod.getDeclaringType().getFullyQualifiedName(),
-					selectedMethod.getElementName());
-			final var declaringClass = selectedMethod.getDeclaringType();
-			final var hierarchy = declaringClass.newTypeHierarchy(monitor);
-			final var allSubtypes = hierarchy.getAllSubtypes(declaringClass);
-			for (final var subtype : allSubtypes) {
-				result.add(subtype);
-			}
-		} catch (Exception ex) {
-			LOGGER.error("Failed to scan all descendants of declaring class", ex);
-			ex.printStackTrace();
-		}
-		return result.toArray(new IType[] {});
 	}
 
 	private void updateGraph(IMethod selectedMethod, IType targetClass, Graph graph) {
@@ -192,38 +205,16 @@ public final class PushDownMethodInputsComposite extends RefactoringInputsCompos
 					AdviceApiMechanics.getMicrostepSingle(graphClone, GraphNodeMicrostepRemoveMethod.class);
 			microstepRemoveMethod.removes(operationNodeSelected);
 
-			// Get advice from ReFRA.
-			/*
-			 * final var methodProgramLocation = new ProgramLocation(); final var
-			 * methodSpecification = new MethodSpecification(methodProgramLocation); final
-			 * var classDestinationProgramLocation = new ProgramLocation(); final var
-			 * classDestinationSpecification = new
-			 * ClassSpecification(classDestinationProgramLocation); final var
-			 * pullUpMethodRefactoring = new PullUpMethod(methodSpecification,
-			 * classDestinationSpecification);
-			 * 
-			 * final var refraAdvisorService = Activator.getAdvisorService();
-			 * refraAdvisorService.register((advisor) -> { advisor.addAdvisorListener(new
-			 * AdvisorListener() {
-			 * 
-			 * @Override public void onDangersChanged(List<Danger> dangers) { for (final var
-			 * danger : dangers) { advisor.adviseDanger(danger);
-			 * 
-			 * } }
-			 * 
-			 * @Override public void onAdviceChanged(Advice advice) { final var
-			 * remedialOptions = advice.getRemedialOptions();
-			 * 
-			 * } }); }); refraAdvisorService.start(pullUpMethodRefactoring,
-			 * selectedMethod.getJavaProject());
-			 */
+			// Mechanic
+			final var moveMechanic = new GraphOperationMove(operationNodeSelected, operationNodeMoved);
 
-			// Simulate dangers
-			// TODO remove when ReFRA supports Push Down Method
-			final var doubleDefinitionDanger = new GraphNodeDangerDoubleDefinition(graphClone);
-			microstepAddMethod.causes(doubleDefinitionDanger);
-			doubleDefinitionDanger.affects(operationNodeMoved);
-			doubleDefinitionDanger.affects(operationNodeSelected);
+			// Insert relevant dangers.
+			LOGGER.debug("Calling dangers delegate for inserting relevant danger nodes");
+			this.dangersDelegate.accept(graphClone, moveMechanic);
+
+			// Insert relevant resolutions.
+			LOGGER.debug("Calling resolutions delegate for inserting relevant resolution nodes");
+			this.resolutionsDelegate.accept(graphClone, moveMechanic);
 
 			// Emit Graph Changed Event
 			this.onGraphChanged(new GraphChangedEvent(graphClone));

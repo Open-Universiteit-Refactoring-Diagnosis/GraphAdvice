@@ -20,8 +20,8 @@ import nl.ou.refactoring.advice.validation.GraphValidationFixableResult;
 import nl.ou.refactoring.advice.validation.GraphValidationResultFixFailedException;
 
 /**
- * A validation result that indicates whether a Missing Definition risk node is
- * missing when it is expected.
+ * A validation result that indicates whether a Missing Definition danger node
+ * is missing when it is expected.
  */
 public final class GraphNodeDangerMissingDefinitionPresentWhenRequiredValidationResult
 		extends GraphValidationFixableResult {
@@ -37,8 +37,8 @@ public final class GraphNodeDangerMissingDefinitionPresentWhenRequiredValidation
 	 * @param referringNodes The nodes that refer to the referred node.
 	 * @param referredNode   The node that is being referred to.
 	 * @param isValid        Indicates whether the validation had a positive result.
-	 * @throws ArgumentNullException Thrown if referringNodes or referredNode is
-	 *                               null.
+	 * @throws ArgumentNullException Thrown if graph, referringNodes or referredNode
+	 *                               is null.
 	 */
 	public GraphNodeDangerMissingDefinitionPresentWhenRequiredValidationResult(
 			Graph graph,
@@ -77,25 +77,25 @@ public final class GraphNodeDangerMissingDefinitionPresentWhenRequiredValidation
 			graph = graph.clone(graph.getRefactoringName());
 		}
 
-		final var riskNode = new GraphNodeDangerMissingDefinition(graph);
+		final var dangerNode = new GraphNodeDangerMissingDefinition(graph);
 
 		switch (this.referredNode) {
 			case GraphNodeAttribute attributeNode: {
 				final var microstep = getMicrostep(attributeNode, GraphNodeMicrostepRemoveField.class);
-				microstep.causes(riskNode);
-				riskNode.affects(attributeNode);
+				microstep.causes(dangerNode);
+				dangerNode.affects(attributeNode);
 				break;
 			}
 			case GraphNodeOperation operationNode: {
 				final var microstep = getMicrostep(operationNode, GraphNodeMicrostepRemoveMethod.class);
-				microstep.causes(riskNode);
-				riskNode.affects(operationNode);
+				microstep.causes(dangerNode);
+				dangerNode.affects(operationNode);
 				break;
 			}
 			case GraphNodeClass classNode: {
 				final var microstep = getMicrostep(classNode, GraphNodeMicrostepRemoveClass.class);
-				microstep.causes(riskNode);
-				riskNode.affects(classNode);
+				microstep.causes(dangerNode);
+				dangerNode.affects(classNode);
 				break;
 			}
 			default: {

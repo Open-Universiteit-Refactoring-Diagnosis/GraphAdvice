@@ -50,7 +50,7 @@ public final class RefactoringAdviceView {
 	private static final Logger LOGGER = LogManager.getLogger(RefactoringAdviceView.class);
 	private final URI resourceUriPrefix;
 	private final Shell parentShell;
-	private final Refactoring refactoring;
+	private final Refactoring<?> refactoring;
 
 	/**
 	 * Initialises a new instance of {@link RefactoringAdviceView}.
@@ -60,7 +60,7 @@ public final class RefactoringAdviceView {
 	 * @throws ArgumentNullException Thrown if parentShell or refactoringAdviceGraph
 	 *                               is null.
 	 */
-	public RefactoringAdviceView(Shell parentShell, Refactoring refactoring) throws ArgumentNullException {
+	public RefactoringAdviceView(Shell parentShell, Refactoring<?> refactoring) throws ArgumentNullException {
 		ArgumentGuard.requireNotNull(parentShell, "parentShell");
 		ArgumentGuard.requireNotNull(refactoring, "refactoring");
 		try {

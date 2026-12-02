@@ -279,7 +279,8 @@ public final class GraphNodeClass extends GraphNodeCode {
 	}
 
 	/**
-	 * Gets the node of the class that generalises this class.
+	 * Gets the node of the class that generalises this class, wrapped in
+	 * {@link Optional}, or if not found an empty {@link Optional}.
 	 * 
 	 * @return The node of the class that generalises this class.
 	 * @throws GraphNodeClassHasMultipleGeneralisationsException Thrown if the class
@@ -288,7 +289,8 @@ public final class GraphNodeClass extends GraphNodeCode {
 	 *                                                           class nodes
 	 *                                                           associated with it.
 	 */
-	public GraphNodeClass getGeneralisationClassNode() throws GraphNodeClassHasMultipleGeneralisationsException {
+	public Optional<GraphNodeClass> getGeneralisationClassNode()
+			throws GraphNodeClassHasMultipleGeneralisationsException {
 		final var generalisingNodes =
 				this.getEdges(GraphEdgeIs.class)
 						.stream()
@@ -297,8 +299,8 @@ public final class GraphNodeClass extends GraphNodeCode {
 						.map(GraphNodeClass.class::cast)
 						.collect(Collectors.toUnmodifiableSet());
 		return switch (generalisingNodes.size()) {
-			case 0 -> null;
-			case 1 -> generalisingNodes.stream().findFirst().get();
+			case 0 -> Optional.empty();
+			case 1 -> generalisingNodes.stream().findFirst();
 			default -> throw new GraphNodeClassHasMultipleGeneralisationsException(this);
 		};
 	}

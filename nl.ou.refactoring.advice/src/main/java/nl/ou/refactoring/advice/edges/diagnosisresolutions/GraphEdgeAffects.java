@@ -16,6 +16,7 @@ import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDang
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingAbstractImplementation;
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingConcreteImplementation;
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingDefinition;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingInheritedDefinition;
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingSpecification;
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingSuperImplementation;
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerPrecedingOverload;
@@ -30,7 +31,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param brokenLocalReferences A Broken Local References risk.
+	 * @param brokenLocalReferences A Broken Local References danger.
 	 * @param operationNode         The Operation that may contain a body with local
 	 *                              references.
 	 * @throws ArgumentNullException Thrown if brokenLocalReferences or
@@ -45,7 +46,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param brokenSubTyping A Broken Sub-typing Risk.
+	 * @param brokenSubTyping A Broken Sub-typing danger.
 	 * @param operationNode   The Operation that may inadvertently override a method
 	 *                        in a generalised class or the operation that is being
 	 *                        overridden.
@@ -60,11 +61,11 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param changedNestedRelationship      A Changed Nested Relationship Risk.
+	 * @param changedNestedRelationship      A Changed Nested Relationship danger.
 	 * @param methodInvocationExpressionNode The Method Invocation Expression that
 	 *                                       calls an Operation that is also
 	 *                                       affected by the Changed Nested
-	 *                                       Relationshop risk.
+	 *                                       Relationship danger.
 	 * @throws ArgumentNullException Thrown if changedNestedRelationship or
 	 *                               methodInvocationExpressionNode is null.
 	 */
@@ -77,10 +78,10 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param changedNestedRelationship A Changed Nested Relationship risk.
+	 * @param changedNestedRelationship A Changed Nested Relationship danger.
 	 * @param operationNode             The Operation that may either be in an outer
 	 *                                  class or an inner class that is involved in
-	 *                                  the Changed Nested Relationship risk.
+	 *                                  the Changed Nested Relationship danger.
 	 * @throws ArgumentNullException Thrown if changedNestedRelationship or
 	 *                               operationNode is null.
 	 */
@@ -110,7 +111,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param doubleDefinition A Double Definition risk.
+	 * @param doubleDefinition A Double Definition danger.
 	 * @param attributeNode    The Attribute that may have the same definition as
 	 *                         another Attribute in the same context.
 	 * @throws ArgumentNullException Thrown if doubleDefinition or attributeNode is
@@ -124,7 +125,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param doubleDefinition A Double Definition risk.
+	 * @param doubleDefinition A Double Definition danger.
 	 * @param classNode        The Class that may have the same definition as
 	 *                         another Class in the same context.
 	 * @throws ArgumentNullException Thrown if doubleDefinition or classNode is
@@ -138,7 +139,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param doubleDefinition A Double Definition risk.
+	 * @param doubleDefinition A Double Definition danger.
 	 * @param operationNode    The Operation that may have the same definition as
 	 *                         another Operation in the same context.
 	 * @throws ArgumentNullException Thrown if doubleDefinition or operationNode is
@@ -152,7 +153,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param forcedOverride A Forced Override risk.
+	 * @param forcedOverride A Forced Override danger.
 	 * @param operationNode  The Operation that may override an Operation with the
 	 *                       same signature in a super Class.
 	 * @throws ArgumentNullException Thrown if forcedOverride or operationNode is
@@ -166,7 +167,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param imposedSpecification An Imposed Specification risk.
+	 * @param imposedSpecification An Imposed Specification danger.
 	 * @param operationNode        The Operation that impose a new specification for
 	 *                             subclass(es).
 	 * @throws ArgumentNullException Thrown if graph is null.
@@ -179,22 +180,8 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param lostSpecification A Lost Specification risk.
-	 * @param operationNode     The Operation that may define the specification of a
-	 *                          root of a tree of overriding methods, or any of the
-	 *                          overriding methods.
-	 * @throws ArgumentNullException Thrown if lostSpecification or operationNode is
-	 *                               null.
-	 */
-	public GraphEdgeAffects(GraphNodeDangerMissingSpecification lostSpecification, GraphNodeOperation operationNode)
-			throws ArgumentNullException {
-		super(lostSpecification, operationNode);
-	}
-
-	/**
-	 * Initialises a new instance of {@link GraphEdgeAffects}.
-	 * 
-	 * @param missingAbstractImplementation A Missing Abstract Implementation risk.
+	 * @param missingAbstractImplementation A Missing Abstract Implementation
+	 *                                      danger.
 	 * @param operationNode                 The Operation that is removed or the
 	 *                                      abstract Operation.
 	 * @throws ArgumentNullException Thrown if missingAbstractImplementation or
@@ -209,7 +196,8 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param missingConcreteImplementation A Missing Concrete Implementation risk.
+	 * @param missingConcreteImplementation A Missing Concrete Implementation
+	 *                                      danger.
 	 * @param operationNode                 The Operation that is removed or the
 	 *                                      abstract Operation.
 	 * @throws ArgumentNullException Thrown if missingConcreteImplementation or
@@ -224,7 +212,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param missingDefinition A Missing Definition risk.
+	 * @param missingDefinition A Missing Definition danger.
 	 * @param attributeNode     The Attribute that may become missing.
 	 * @throws ArgumentNullException Thrown if missingDefinition or attributeNode is
 	 *                               null.
@@ -237,20 +225,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param missingDefinition A Missing Definition risk.
-	 * @param operationNode     The Operation that may become missing.
-	 * @throws ArgumentNullException Thrown if missingDefinition or operationNode is
-	 *                               null.
-	 */
-	public GraphEdgeAffects(GraphNodeDangerMissingDefinition missingDefinition, GraphNodeOperation operationNode)
-			throws ArgumentNullException {
-		super(missingDefinition, operationNode);
-	}
-
-	/**
-	 * Initialises a new instance of {@link GraphEdgeAffects}.
-	 * 
-	 * @param missingDefinition A Missing Definition risk.
+	 * @param missingDefinition A Missing Definition danger.
 	 * @param classNode         The Class that may become missing.
 	 * @throws ArgumentNullException Thrown if missingDefinition of classNode is
 	 *                               null.
@@ -263,7 +238,65 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param missingSuperImplementation A Missing Super Implementation risk.
+	 * @param missingDefinition A Missing Definition danger.
+	 * @param operationNode     The Operation that may become missing.
+	 * @throws ArgumentNullException Thrown if missingDefinition or operationNode is
+	 *                               null.
+	 */
+	public GraphEdgeAffects(GraphNodeDangerMissingDefinition missingDefinition, GraphNodeOperation operationNode)
+			throws ArgumentNullException {
+		super(missingDefinition, operationNode);
+	}
+
+	/**
+	 * Initialises a new instance of {@link GraphEdgeAffects}.
+	 * 
+	 * @param missingInheritedDefinition A Missing Inherited Definition danger.
+	 * @param classNode                  The Class that has lost an inherited
+	 *                                   definition.
+	 * @throws ArgumentNullException Thrown if missingInheritedDefinition or
+	 *                               classNode is null.
+	 */
+	public GraphEdgeAffects(
+			GraphNodeDangerMissingInheritedDefinition missingInheritedDefinition,
+			GraphNodeClass classNode) throws ArgumentNullException {
+		super(missingInheritedDefinition, classNode);
+	}
+
+	/**
+	 * Initialises a new instance of {@link GraphEdgeAffects}.
+	 * 
+	 * @param missingInheritedDefinition A Missing Inherited Definition danger.
+	 * @param operationNode              The Operation of which its definition will
+	 *                                   be missing.
+	 * @throws ArgumentNullException Thrown if missingInheritedDefinition or
+	 *                               operationNode is null.
+	 */
+	public GraphEdgeAffects(
+			GraphNodeDangerMissingInheritedDefinition missingInheritedDefinition,
+			GraphNodeOperation operationNode) throws ArgumentNullException {
+		super(missingInheritedDefinition, operationNode);
+	}
+
+	/**
+	 * Initialises a new instance of {@link GraphEdgeAffects}.
+	 * 
+	 * @param lostSpecification A Lost Specification danger.
+	 * @param operationNode     The Operation that may define the specification of a
+	 *                          root of a tree of overriding methods, or any of the
+	 *                          overriding methods.
+	 * @throws ArgumentNullException Thrown if lostSpecification or operationNode is
+	 *                               null.
+	 */
+	public GraphEdgeAffects(GraphNodeDangerMissingSpecification lostSpecification, GraphNodeOperation operationNode)
+			throws ArgumentNullException {
+		super(lostSpecification, operationNode);
+	}
+
+	/**
+	 * Initialises a new instance of {@link GraphEdgeAffects}.
+	 * 
+	 * @param missingSuperImplementation A Missing Super Implementation danger.
 	 * @param operationNode              The Operation that may contain an
 	 *                                   overriding implementation.
 	 * @throws ArgumentNullException Thrown if missingSuperImplementation or
@@ -278,7 +311,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param precedingOverload A Preceding Overload risk.
+	 * @param precedingOverload A Preceding Overload danger.
 	 * @param operationNode     The Operation that may add an overload that precedes
 	 *                          other overload(s).
 	 * @throws ArgumentNullException Thrown if precedingOverload or operationNode is
@@ -292,7 +325,7 @@ public final class GraphEdgeAffects extends GraphEdge {
 	/**
 	 * Initialises a new instance of {@link GraphEdgeAffects}.
 	 * 
-	 * @param scopeShadowing A Scope Shadowing risk.
+	 * @param scopeShadowing A Scope Shadowing danger.
 	 * @param attributeNode  The Attribute that may shadow another Attribute.
 	 * @throws ArgumentNullException Thrown if scopeShadowing or attributeNode is
 	 *                               null.

@@ -1,6 +1,7 @@
 package nl.ou.refactoring.advice.eclipse.refactorings.methods;
 
 import java.util.ArrayList;
+import java.util.function.BiConsumer;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -14,6 +15,9 @@ import org.eclipse.swt.widgets.Label;
 import nl.ou.refactoring.advice.Graph;
 import nl.ou.refactoring.advice.api.code.AdviceApiCode;
 import nl.ou.refactoring.advice.api.mechanics.AdviceApiMechanics;
+import nl.ou.refactoring.advice.api.mechanics.GraphOperationMove;
+import nl.ou.refactoring.advice.contracts.ArgumentGuard;
+import nl.ou.refactoring.advice.contracts.ArgumentNullException;
 import nl.ou.refactoring.advice.eclipse.refactorings.GraphChangedEvent;
 import nl.ou.refactoring.advice.eclipse.refactorings.GraphNodeCodeAccessModifierAdapter;
 import nl.ou.refactoring.advice.eclipse.refactorings.RefactoringInputsComposite;
@@ -21,10 +25,13 @@ import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddMethod;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveMethod;
 
-public final class PullUpMethodInputsComposite extends RefactoringInputsComposite {
+/**
+ * A composite for inputs of a Pull Up Method refactoring.
+ */
+public final class PullUpMethodInputsComposite extends RefactoringInputsComposite<GraphOperationMove> {
 	private class PopulateRunnable implements Runnable {
-		private final IMethod selectedMethod;
 		private final PullUpMethodInputsComposite composite;
+		private final IMethod selectedMethod;
 
 		/**
 		 * Initialises a new instance of {@link PopulateRunnable}.
@@ -127,14 +134,24 @@ public final class PullUpMethodInputsComposite extends RefactoringInputsComposit
 	/**
 	 * Initialises a new instance of {@link PullUpMethodInputsComposite}.
 	 * 
-	 * @param parent         The parent composite.
-	 * @param selectedMethod The method selected to pull up.
-	 * @param graph          The Refactoring Advice Graph (RAG).
-	 * @throws IllegalArgumentException Thrown if parent or graph is null.
+	 * @param parent              The parent composite.
+	 * @param selectedMethod      The method selected to pull up.
+	 * @param graph               The Refactoring Advice Graph (RAG).
+	 * @param dangersDelegate     A delegate method that inserts relevant danger
+	 *                            nodes to the Refactoring Advice Graph (RAG).
+	 * @param resolutionsDelegate A delegate method that inserts relevant resolution
+	 *                            nodes to the Refactoring Advice Graph (RAG).
+	 * @throws ArgumentNullException Thrown if parent, selectedMethod or graph is
+	 *                               null.
 	 */
-	public PullUpMethodInputsComposite(final Composite parent, final IMethod selectedMethod, final Graph graph)
-			throws IllegalArgumentException {
-		super(parent, graph);
+	public PullUpMethodInputsComposite(
+			final Composite parent,
+			final IMethod selectedMethod,
+			final Graph graph,
+			final BiConsumer<Graph, GraphOperationMove> dangersDelegate,
+			final BiConsumer<Graph, GraphOperationMove> resolutionsDelegate) throws ArgumentNullException {
+		super(parent, graph, dangersDelegate, resolutionsDelegate);
+		ArgumentGuard.requireNotNull(selectedMethod, "selectedMethod");
 
 		final var selectedMethodName = selectedMethod.getElementName();
 		final var selectedMethodDeclaringClass = selectedMethod.getDeclaringType();

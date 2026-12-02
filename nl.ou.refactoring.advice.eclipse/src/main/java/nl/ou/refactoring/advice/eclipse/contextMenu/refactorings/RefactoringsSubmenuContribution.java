@@ -1,5 +1,9 @@
 package nl.ou.refactoring.advice.eclipse.contextMenu.refactorings;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.eclipse.core.runtime.IAdaptable;
@@ -25,11 +29,29 @@ import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.actions.CompoundContributionItem;
 
+import nl.ou.refactoring.advice.Graph;
+import nl.ou.refactoring.advice.api.mechanics.GraphOperationMove;
+import nl.ou.refactoring.advice.api.mechanics.GraphOperationRename;
 import nl.ou.refactoring.advice.eclipse.refactorings.Refactoring;
 import nl.ou.refactoring.advice.eclipse.refactorings.RefactoringAdviceView;
 import nl.ou.refactoring.advice.eclipse.refactorings.methods.PullUpMethodRefactoring;
 import nl.ou.refactoring.advice.eclipse.refactorings.methods.PushDownMethodRefactoring;
 import nl.ou.refactoring.advice.eclipse.refactorings.methods.RenameMethodRefactoring;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.validation.GraphNodeDangerDoubleDefinitionPresentWhenRequiredValidator;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.validation.GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.validation.GraphNodeDangerMissingInheritedDefinitionPresentWhenRequiredValidator;
+import nl.ou.refactoring.advice.validation.GraphValidationEngine;
+import nl.ou.refactoring.advice.validation.GraphValidationFixableResult;
+import nl.ou.refd.locations.graph.ProgramLocation;
+import nl.ou.refd.locations.specifications.ClassSpecification;
+import nl.ou.refd.locations.specifications.LocationSpecification.AccessModifier;
+import nl.ou.refd.locations.specifications.MethodSpecification;
+import nl.ou.refd.locations.specifications.ParameterSpecification;
+import nl.ou.refra.advising.Advice;
+import nl.ou.refra.advising.AdvisorListener;
+import nl.ou.refra.analysis.Danger;
+import nl.ou.refra.plugin.Activator;
+import nl.ou.refra.refactorings.PullUpMethod;
 
 /**
  * Dynamically creates menu items for the "Refactoring Advice" sub-menu. This
@@ -209,19 +231,101 @@ public final class RefactoringsSubmenuContribution extends CompoundContributionI
 					LOGGER.error("Failed to create menu option 'Move Method'", ex);
 				}
 				try {
-					items.add(this.createItem("Pull Up Method", new PullUpMethodRefactoring(method)));
+					final BiConsumer<Graph, GraphOperationMove> dangersDelegate = (_, _) -> {
+
+					};
+					final BiConsumer<Graph, GraphOperationMove> resolutionsDelegate = (_, _) -> {
+
+					};
+					items.add(
+							this.createItem(
+									"Pull Up Method",
+									new PullUpMethodRefactoring(method, dangersDelegate, resolutionsDelegate)));
 				} catch (Exception ex) {
 					ex.printStackTrace();
 					LOGGER.error("Failed to create menu option 'Pull Up Method'", ex);
 				}
 				try {
-					items.add(this.createItem("Push Down Method", new PushDownMethodRefactoring(method)));
+					final BiConsumer<Graph, GraphOperationMove> dangersDelegate = (graph, move) -> {
+						// Validate graph and supplement missing danger nodes where possible.
+						final var validationEngine = new GraphValidationEngine();
+						validationEngine
+								.addValidator(GraphNodeDangerDoubleDefinitionPresentWhenRequiredValidator.INSTANCE);
+						validationEngine.addValidator(
+								GraphNodeDangerMissingInheritedDefinitionPresentWhenRequiredValidator.INSTANCE);
+						final var validationResults = validationEngine.validate(graph);
+						for (final var validationResult : validationResults) {
+							if (!validationResult.getIsValid()
+									&& validationResult instanceof GraphValidationFixableResult) {
+								// Graph should already be a clone.
+								((GraphValidationFixableResult) validationResult).fix(false);
+							}
+						}
+
+						// Get advice from ReFRA.
+						/*
+						final var methodName = "";
+						final var parameterList = new ArrayList<ParameterSpecification>();
+						final var accessModifier = AccessModifier.PUBLIC;
+						final var methodSpecification = new MethodSpecification(methodName, parameterList, accessModifier, );
+						final var classDestinationSpecification =
+								new ClassSpecification(id, null, null);
+						final var pullUpMethodRefactoring =
+								new PullUpMethod(methodSpecification, classDestinationSpecification);
+						final var refraAdvisorService = Activator.getAdvisorService();
+						refraAdvisorService.register((advisor) -> {
+							advisor.addAdvisorListener(new AdvisorListener() {
+								@Override
+								public void onDangersChanged(List<Danger> dangers) {
+									for (final var danger : dangers) {
+										advisor.adviseDanger(danger);
+									}
+								}
+
+								@Override
+								public void onAdviceChanged(Advice advice) {
+									final var remedialOptions = advice.getRemedialOptions();
+								}
+							});
+						});
+						refraAdvisorService.start(pullUpMethodRefactoring, selectedMethod.getJavaProject());
+						*/
+					};
+					final BiConsumer<Graph, GraphOperationMove> resolutionsDelegate = (_, _) -> {
+
+					};
+					items.add(
+							this.createItem(
+									"Push Down Method",
+									new PushDownMethodRefactoring(method, dangersDelegate, resolutionsDelegate)));
 				} catch (Exception ex) {
 					ex.printStackTrace();
 					LOGGER.error("Failed to create menu option 'Push Down Method'", ex);
 				}
 				try {
-					items.add(this.createItem("Rename Method", new RenameMethodRefactoring(method)));
+					final BiConsumer<Graph, GraphOperationRename> dangersDelegate = (graph, _) -> {
+						// Validate graph and supplement missing danger nodes where possible.
+						final var validationEngine = new GraphValidationEngine();
+						validationEngine
+								.addValidator(GraphNodeDangerDoubleDefinitionPresentWhenRequiredValidator.INSTANCE);
+						validationEngine
+								.addValidator(GraphNodeDangerMissingDefinitionPresentWhenRequiredValidator.INSTANCE);
+						final var validationResults = validationEngine.validate(graph);
+						for (final var validationResult : validationResults) {
+							if (!validationResult.getIsValid()
+									&& validationResult instanceof GraphValidationFixableResult) {
+								// Graph should already be a clone.
+								((GraphValidationFixableResult) validationResult).fix(false);
+							}
+						}
+					};
+					final BiConsumer<Graph, GraphOperationRename> resolutionsDelegate = (_, _) -> {
+
+					};
+					items.add(
+							this.createItem(
+									"Rename Method",
+									new RenameMethodRefactoring(method, dangersDelegate, resolutionsDelegate)));
 				} catch (Exception ex) {
 					ex.printStackTrace();
 					LOGGER.error("Failed to create menu option 'Rename Method'", ex);
@@ -251,7 +355,7 @@ public final class RefactoringsSubmenuContribution extends CompoundContributionI
 		return items.toArray(new IContributionItem[0]);
 	}
 
-	private IContributionItem createItem(String text, Refactoring refactoring) {
+	private IContributionItem createItem(String text, Refactoring<?> refactoring) {
 		final var action = new Action(text) {
 			@Override
 			public void run() {

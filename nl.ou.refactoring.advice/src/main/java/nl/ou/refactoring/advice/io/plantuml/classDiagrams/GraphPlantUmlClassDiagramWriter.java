@@ -233,10 +233,9 @@ public final class GraphPlantUmlClassDiagramWriter extends GraphPlantUmlWriter {
 		}
 
 		// Specialisations
-		final var generalisation = classNode.getGeneralisationClassNode();
-		if (generalisation != null) {
+		classNode.getGeneralisationClassNode().ifPresent((generalisation) -> {
 			this.printLine(String.format("%s <|-- %s", getSanitizedName(generalisation), getSanitizedName(classNode)));
-		}
+		});
 	}
 
 	private void writeInvocations(Graph graph) {
@@ -356,7 +355,7 @@ public final class GraphPlantUmlClassDiagramWriter extends GraphPlantUmlWriter {
 	private void writeNotes(Graph graph) {
 		var noteCounter = 0;
 
-		// Analyse risks
+		// Analyse dangers
 		final var dangerNodes = graph.getDangers();
 		for (final var dangerNode : dangerNodes) {
 			noteCounter++;
