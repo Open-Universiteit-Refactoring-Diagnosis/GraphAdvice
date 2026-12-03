@@ -5,6 +5,9 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import nl.ou.refactoring.advice.nlp.NLPResult;
 import nl.ou.refactoring.advice.nlp.grammar.GrammaticalGender;
 import nl.ou.refactoring.advice.nlp.grammar.GrammaticalNumber;
@@ -31,6 +34,8 @@ import nl.ou.refactoring.advice.nodes.GraphNode;
  * Language Processing.
  */
 public final class NLPLanguageEnglishGreatBritain implements NLPLanguage {
+	private static final Logger LOGGER = LogManager.getLogger(NLPLanguageEnglishGreatBritain.class);
+
 	/**
 	 * Creates a default lookup tree for Noun declension in the English (Great
 	 * Britain) language.
@@ -78,6 +83,8 @@ public final class NLPLanguageEnglishGreatBritain implements NLPLanguage {
 		this.nounGenders.putIfAbsent(Tokens.Nouns.Common.METHOD, GrammaticalGender.MASCULINE);
 		this.nounDeclensions.putIfAbsent(Tokens.Nouns.Common.MICROSTEP, NOUN_DECLENSION_DEFAULT.apply("microstep"));
 		this.nounGenders.putIfAbsent(Tokens.Nouns.Common.MICROSTEP, GrammaticalGender.MASCULINE);
+		this.nounDeclensions.putIfAbsent(Tokens.Nouns.Verbal.MOVING, NOUN_DECLENSION_DEFAULT.apply("moving"));
+		this.nounGenders.putIfAbsent(Tokens.Nouns.Verbal.MOVING, GrammaticalGender.MASCULINE);
 		this.nounDeclensions.putIfAbsent(Tokens.Nouns.Verbal.REFACTORING, NOUN_DECLENSION_DEFAULT.apply("refactoring"));
 		this.nounGenders.putIfAbsent(Tokens.Nouns.Verbal.REFACTORING, GrammaticalGender.MASCULINE);
 		this.nounDeclensions.putIfAbsent(Tokens.Nouns.Verbal.RENAMING, NOUN_DECLENSION_DEFAULT.apply("renaming"));
@@ -108,6 +115,7 @@ public final class NLPLanguageEnglishGreatBritain implements NLPLanguage {
 
 	@Override
 	public NLPResult visit(Sentence sentence) {
+		LOGGER.trace("Visiting sentence");
 		var result = new NLPResult("", new HashMap<String, GraphNode>());
 		final var nounPhrase = sentence.getNounPhrase();
 		if (nounPhrase.isPresent()) {
@@ -121,12 +129,14 @@ public final class NLPLanguageEnglishGreatBritain implements NLPLanguage {
 	}
 
 	private NLPResult visit(NounPhrase nounPhrase) {
+		LOGGER.trace("Visiting noun phrase");
 		final var noun = nounPhrase.getNoun();
 		final var nounDeclensionKey = nounPhrase.getDeclension();
 
 		final var references = new HashMap<String, GraphNode>();
 		final var nounString = switch (noun) {
 			case ReferenceNoun<?> referenceNoun -> {
+				LOGGER.trace("Reference Noun '{}'", referenceNoun.toString());
 				final var reference = referenceNoun.getReference();
 				if (!GraphNode.class.isInstance(reference)) {
 					yield reference.toString();
@@ -135,7 +145,12 @@ public final class NLPLanguageEnglishGreatBritain implements NLPLanguage {
 				references.putIfAbsent(referenceKey, (GraphNode) referenceNoun.getReference());
 				yield referenceKey;
 			}
-			default -> this.nounDeclensions.get(noun.getToken()).lookup(nounDeclensionKey).get();
+			default -> {
+				final var nounToken = noun.getToken();
+				LOGGER.trace("Noun with token {}", nounToken);
+				final var nounDeclension = this.nounDeclensions.get(nounToken).lookup(nounDeclensionKey).get();
+				yield nounDeclension;
+			}
 		};
 
 		var result = new NLPResult(nounString, references);
@@ -145,6 +160,7 @@ public final class NLPLanguageEnglishGreatBritain implements NLPLanguage {
 	}
 
 	private NLPResult visit(PrepositionalPhrase prepositionalPhrase) {
+		LOGGER.trace("Visiting prepositional phrase");
 		final var preposition = prepositionalPhrase.getPreposition();
 		final var prepositionText = prepositions.get(preposition.getToken());
 
@@ -154,6 +170,7 @@ public final class NLPLanguageEnglishGreatBritain implements NLPLanguage {
 	}
 
 	private NLPResult visit(VerbPhrase verbPhrase) {
+		LOGGER.trace("Visiting verb phrase");
 		final var resultTextBuilder = new StringBuilder();
 
 		final var verb = verbPhrase.getVerb(); // Linking Verb or Lexical Verb

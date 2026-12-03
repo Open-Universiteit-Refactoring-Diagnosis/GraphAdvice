@@ -5,6 +5,9 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import nl.ou.refactoring.advice.nlp.NLPResult;
 import nl.ou.refactoring.advice.nlp.grammar.GrammaticalGender;
 import nl.ou.refactoring.advice.nlp.grammar.GrammaticalNumber;
@@ -29,6 +32,8 @@ import nl.ou.refactoring.advice.nodes.GraphNode;
  * Language Processing.
  */
 public final class NLPLanguageDutchNetherlands implements NLPLanguage {
+	private static final Logger LOGGER = LogManager.getLogger(NLPLanguageDutchNetherlands.class);
+
 	/**
 	 * The default lookup tree for the declension of nouns in the Dutch
 	 * (Netherlands) language.
@@ -69,10 +74,12 @@ public final class NLPLanguageDutchNetherlands implements NLPLanguage {
 		this.nounGenders.putIfAbsent(Tokens.Nouns.Common.METHOD, GrammaticalGender.FEMININE);
 		this.nounDeclensions.putIfAbsent(Tokens.Nouns.Common.MICROSTEP, NOUN_DECLENSION_DEFAULT.apply("microstap"));
 		this.nounGenders.putIfAbsent(Tokens.Nouns.Common.MICROSTEP, GrammaticalGender.MASCULINE);
+		this.nounDeclensions.putIfAbsent(Tokens.Nouns.Verbal.MOVING, NOUN_DECLENSION_DEFAULT.apply("verplaatsen"));
+		this.nounGenders.putIfAbsent(Tokens.Nouns.Verbal.MOVING, GrammaticalGender.NEUTER);
 		this.nounDeclensions.putIfAbsent(Tokens.Nouns.Verbal.REFACTORING, NOUN_DECLENSION_DEFAULT.apply("refactoring"));
 		this.nounGenders.putIfAbsent(Tokens.Nouns.Verbal.REFACTORING, GrammaticalGender.MASCULINE);
 		this.nounDeclensions.putIfAbsent(Tokens.Nouns.Verbal.RENAMING, NOUN_DECLENSION_DEFAULT.apply("hernoemen"));
-		this.nounGenders.putIfAbsent(Tokens.Nouns.Verbal.RENAMING, GrammaticalGender.MASCULINE);
+		this.nounGenders.putIfAbsent(Tokens.Nouns.Verbal.RENAMING, GrammaticalGender.NEUTER);
 		prepositions.putIfAbsent(Tokens.Prepositions.FROM_REMOVAL_SEPARATION, "uit");
 		prepositions.putIfAbsent(Tokens.Prepositions.IN, "in");
 		prepositions.putIfAbsent(Tokens.Prepositions.OF_AGENCY_SUBJECTIVE_GENITIVE, "van");
@@ -99,6 +106,7 @@ public final class NLPLanguageDutchNetherlands implements NLPLanguage {
 
 	@Override
 	public NLPResult visit(Sentence sentence) {
+		LOGGER.trace("Visiting sentence");
 		var result = new NLPResult("", new HashMap<String, GraphNode>());
 		final var nounPhrase = sentence.getNounPhrase();
 		if (nounPhrase.isPresent()) {
@@ -112,12 +120,14 @@ public final class NLPLanguageDutchNetherlands implements NLPLanguage {
 	}
 
 	private NLPResult visit(NounPhrase nounPhrase) {
+		LOGGER.trace("Visiting noun phrase");
 		final var noun = nounPhrase.getNoun();
 		final var nounDeclensionKey = nounPhrase.getDeclension();
 
 		final var references = new HashMap<String, GraphNode>();
 		final var nounString = switch (noun) {
 			case ReferenceNoun<?> referenceNoun -> {
+				LOGGER.trace("Reference Noun '{}'", referenceNoun.toString());
 				final var reference = referenceNoun.getReference();
 				if (!GraphNode.class.isInstance(reference)) {
 					yield reference.toString();
@@ -126,13 +136,19 @@ public final class NLPLanguageDutchNetherlands implements NLPLanguage {
 				references.putIfAbsent(referenceKey, (GraphNode) referenceNoun.getReference());
 				yield referenceKey;
 			}
-			default -> this.nounDeclensions.get(noun.getToken()).lookup(nounDeclensionKey).get();
+			default -> {
+				final var nounToken = noun.getToken();
+				LOGGER.trace("Noun with token {}", nounToken);
+				final var nounDeclension = this.nounDeclensions.get(nounToken).lookup(nounDeclensionKey).get();
+				yield nounDeclension;
+			}
 		};
 
 		return new NLPResult(nounString, references);
 	}
 
 	private NLPResult visit(PrepositionalPhrase prepositionalPhrase) {
+		LOGGER.trace("Visiting prepositional phrase");
 		final var preposition = prepositionalPhrase.getPreposition();
 		final var prepositionText = prepositions.get(preposition.getToken());
 
@@ -142,6 +158,7 @@ public final class NLPLanguageDutchNetherlands implements NLPLanguage {
 	}
 
 	private NLPResult visit(VerbPhrase verbPhrase) {
+		LOGGER.trace("Visiting verb phrase");
 		// TODO Check necessity of auxiliary verb if main verb requires it.
 		final var resultTextBuilder = new StringBuilder();
 
@@ -158,7 +175,7 @@ public final class NLPLanguageDutchNetherlands implements NLPLanguage {
 		resultTextBuilder.append(this.verbConjugations.get(verb.getToken()).lookup(verbConjugationKey).get());
 
 		var result = new NLPResult(resultTextBuilder.toString(), new HashMap<String, GraphNode>());
-		
+
 		final var nounPhrase = verbPhrase.getNounPhrase();
 		if (nounPhrase.isPresent()) {
 			result = result.merge(this.visit(nounPhrase.get()), " ");

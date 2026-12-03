@@ -36,6 +36,7 @@ import nl.ou.refactoring.advice.nlp.grammar.verbs.VerbVoice;
 import nl.ou.refactoring.advice.nlp.tokens.NLPTokenNotFoundException;
 import nl.ou.refactoring.advice.nlp.tokens.Tokens;
 import nl.ou.refactoring.advice.nodes.GraphNode;
+import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperation;
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDanger;
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerDoubleDefinition;
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingDefinition;
@@ -70,9 +71,6 @@ public final class NLPGrammarDangerSentenceBuilder extends NLPGrammarSentenceBui
 						.map(GraphEdge::getDestinationNode)
 						.findAny()
 						.orElseThrow(() -> new RuntimeException("Could not determine which node is added"));
-		final var nodeAddedReferenceString = NLPResult.extractReferenceString(nodeAdded);
-		references.putIfAbsent(nodeAddedReferenceString, nodeAdded);
-		final var nodeAddedReferenceNoun = new ReferenceNoun<GraphNode>(nodeAdded, _ -> nodeAddedReferenceString);
 
 		// Node removed
 		final var nodeMicrostepRemove =
@@ -107,15 +105,43 @@ public final class NLPGrammarDangerSentenceBuilder extends NLPGrammarSentenceBui
 		// Determine what kind of transformation we are dealing with.
 		final var isRename = NLPGraphDiagnostics.isRenameRefactoring(graphPath);
 		if (isRename) {
+			// Node added reference noun
+			final var nodeAddedReferenceString = NLPResult.extractReferenceString(nodeAdded);
+			references.putIfAbsent(nodeAddedReferenceString, nodeAdded);
+			final var nodeAddedReferenceNoun = new ReferenceNoun<GraphNode>(nodeAdded, _ -> nodeAddedReferenceString);
+
 			buildDoubleDefinitionDescriptionRename(
 					nodeAddedReferenceNoun,
 					nodeRemovedReferenceNoun,
 					conflictingNoun,
 					sentences);
 		} else {
-			buildDoubleDefinitionDescriptionSentence(
+			// Node added reference noun
+			ReferenceNoun<GraphNode> nodeAddedReferenceNoun = null;
+			switch (nodeAdded) {
+				// TODO include attribute
+				case GraphNodeOperation operationAddedNode: {
+					final var nodeAddedDeclaringClass = operationAddedNode.getClassNode().get();
+					final var nodeAddedDeclaringClassReferenceString =
+							NLPResult.extractReferenceString(nodeAddedDeclaringClass);
+					references.putIfAbsent(nodeAddedDeclaringClassReferenceString, nodeAddedDeclaringClass);
+					nodeAddedReferenceNoun =
+							new ReferenceNoun<GraphNode>(
+									nodeAddedDeclaringClass,
+									_ -> nodeAddedDeclaringClassReferenceString);
+					break;
+				}
+				default: {
+					final var nodeAddedReferenceString = NLPResult.extractReferenceString(nodeAdded);
+					references.putIfAbsent(nodeAddedReferenceString, nodeAdded);
+					nodeAddedReferenceNoun = new ReferenceNoun<GraphNode>(nodeAdded, _ -> nodeAddedReferenceString);
+				}
+			}
+
+			buildDoubleDefinitionDescriptionMove(
 					doubleDefinitionNode.getGraph().getRefactoringName(),
 					nodeAddedReferenceNoun,
+					nodeRemovedReferenceNoun,
 					conflictingNoun,
 					sentences);
 		}
@@ -184,22 +210,41 @@ public final class NLPGrammarDangerSentenceBuilder extends NLPGrammarSentenceBui
 		sentences.add(renameSentence);
 	}
 
-	private static void buildDoubleDefinitionDescriptionSentence(
+	private static void buildDoubleDefinitionDescriptionMove(
 			String refactoringName,
 			final ReferenceNoun<GraphNode> nodeAddedReferenceNoun,
+			final ReferenceNoun<GraphNode> nodeRemovedReferenceNoun,
 			final ReferenceNoun<GraphNode> conflictingNoun,
 			final List<Sentence> sentences) {
-		// Build the conflict sentence.
-		final var conflictSentence = new Sentence();
+		/*
+		 * Build the move sentence:
+		 * "Moving of [GraphNode removed] to [GraphNode added] causes a conflict with [GraphNode conflicting]"
+		 */
+		final var moveSentence = new Sentence();
+		final var movingNoun =
+				new CommonNoun(Tokens.Nouns.Verbal.MOVING, SemanticClassification.ABSTRACT, Countability.COUNTABLE);
+		final var movingNounPhrase = new NounPhrase(movingNoun);
+		movingNounPhrase.setDeclension(new NounDeclensionKey(GrammaticalNumber.SINGULAR, GrammaticalRegister.PLAIN));
+		final var ofPreposition = new Preposition(Tokens.Prepositions.OF_AGENCY_SUBJECTIVE_GENITIVE);
+		final var nodeRemovedNounPhrase = new NounPhrase(nodeRemovedReferenceNoun);
+		final var movingPrepositionalPhrase = new PrepositionalPhrase(ofPreposition, nodeRemovedNounPhrase);
+		movingNounPhrase.setPrepositionalPhrase(movingPrepositionalPhrase);
+
+		final var toPreposition = new Preposition(Tokens.Prepositions.TO_TARGET_RECIPIENT);
 		final var nodeAddedNounPhrase = new NounPhrase(nodeAddedReferenceNoun);
-		final var conflictVerb =
-				LexicalVerb.fromToken(Tokens.Verbs.Lexical.CONFLICT)
+		final var toPrepositionalPhrase = new PrepositionalPhrase(toPreposition, nodeAddedNounPhrase);
+		nodeRemovedNounPhrase.setPrepositionalPhrase(toPrepositionalPhrase);
+
+		moveSentence.setNounPhrase(movingNounPhrase);
+
+		final var causeVerb =
+				LexicalVerb.fromToken(Tokens.Verbs.Lexical.CAUSE)
 						.orElseThrow(
 								() -> new NLPTokenNotFoundException(
-										Tokens.Verbs.Lexical.CONFLICT,
+										Tokens.Verbs.Lexical.CAUSE,
 										Tokens.Verbs.Lexical.class));
-		final var conflictVerbPhrase = new VerbPhrase(conflictVerb);
-		conflictVerbPhrase.setConjugation(
+		final var causeVerbPhrase = new VerbPhrase(causeVerb);
+		causeVerbPhrase.setConjugation(
 				new VerbConjugationKey(
 						GrammaticalPerson.THIRD,
 						GrammaticalNumber.SINGULAR,
@@ -208,14 +253,23 @@ public final class NLPGrammarDangerSentenceBuilder extends NLPGrammarSentenceBui
 						VerbTense.PRESENT,
 						VerbVoice.ACTIVE,
 						GrammaticalRegister.PLAIN));
-		final var conflictingWithPreposition = new Preposition(Tokens.Prepositions.WITH_AGAINST);
-		final var conflictingNounPhrase = new NounPhrase(conflictingNoun);
-		final var conflictPrepositionalPhrase =
-				new PrepositionalPhrase(conflictingWithPreposition, conflictingNounPhrase);
-		conflictVerbPhrase.setPrepositionalPhrase(conflictPrepositionalPhrase);
-		conflictSentence.setNounPhrase(nodeAddedNounPhrase);
-		conflictSentence.setVerbPhrase(conflictVerbPhrase);
-		sentences.add(conflictSentence);
+		final var conflictNoun =
+				CommonNoun.fromToken(Tokens.Nouns.Common.CONFLICT_INCOMPATIBILITY)
+						.orElseThrow(
+								() -> new NLPTokenNotFoundException(
+										Tokens.Nouns.Common.CONFLICT_INCOMPATIBILITY,
+										Tokens.Nouns.Common.class));
+		final var conflictNounPhrase = new NounPhrase(conflictNoun);
+		final var conflictReferenceNounPhrase = new NounPhrase(conflictingNoun);
+		final var conflictWithPreposition = new Preposition(Tokens.Prepositions.WITH_AGAINST);
+		final var conflictWithPrepositionalPhrase =
+				new PrepositionalPhrase(conflictWithPreposition, conflictReferenceNounPhrase);
+		conflictNounPhrase.setPrepositionalPhrase(conflictWithPrepositionalPhrase);
+		causeVerbPhrase.setNounPhrase(conflictNounPhrase);
+
+		moveSentence.setVerbPhrase(causeVerbPhrase);
+
+		sentences.add(moveSentence);
 	}
 
 	private static List<Sentence> buildMissingDefinitionDescription(

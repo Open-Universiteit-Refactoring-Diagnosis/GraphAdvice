@@ -186,6 +186,12 @@ public final class Tokens {
 			private static final TokenStore<CommonNoun> VERBAL_NOUNS = new TokenStore<>();
 
 			/**
+			 * <a href="https://en.wiktionary.org/wiki/moving">Moving</a>: A causing of a
+			 * movement. (countable)
+			 */
+			public static final long MOVING = "[verbal noun] moving".hashCode();
+
+			/**
 			 * <a href="https://en.wiktionary.org/wiki/refactoring">Refactoring</a>:
 			 * (programming) An act or process in which code is refactored.
 			 */
@@ -198,6 +204,9 @@ public final class Tokens {
 			public static final long RENAMING = "[verbal noun] renaming".hashCode();
 
 			static {
+				VERBAL_NOUNS.computeIfAbsent(
+						MOVING,
+						new CommonNoun(MOVING, SemanticClassification.ABSTRACT, Countability.COUNTABLE));
 				VERBAL_NOUNS.computeIfAbsent(
 						REFACTORING,
 						new CommonNoun(REFACTORING, SemanticClassification.ABSTRACT, Countability.COUNTABLE));
