@@ -315,35 +315,6 @@ public final class GraphNodeOperation extends GraphNodeClassMember {
 			return false;
 		}
 
-		final var operationNode = (GraphNodeOperation) other;
-		if (!this.equalsThin(operationNode)) {
-			return false;
-		}
-
-		// Check Class.
-		final var classNodeThis = this.getClassNode();
-		final var classNodeOther = operationNode.getClassNode();
-		if (classNodeThis.isEmpty() || classNodeOther.isEmpty()
-				|| !classNodeThis.get().getClassName().equals(classNodeOther.get().getClassName())) {
-			return false;
-		}
-
-		return true;
-	}
-
-	/**
-	 * Determines whether the current {@link GraphNodeOperation} and the other
-	 * {@link GraphNodeOperation} are equal in signature, but do not need to be
-	 * owned by the same class.
-	 * 
-	 * @param other The other {@link GraphNodeOperation}.
-	 * @return True if the nodes are equal, otherwise false.
-	 */
-	public boolean equalsThin(GraphNodeOperation other) {
-		if (other == null) {
-			return false;
-		}
-
 		// Check references are equal.
 		if (this == other) {
 			return true;
@@ -353,6 +324,30 @@ public final class GraphNodeOperation extends GraphNodeClassMember {
 		final var operationNode = (GraphNodeOperation) other;
 		if (!this.getOperationName().equals(operationNode.getOperationName())
 				|| !this.getOperationParameters().equals(operationNode.getOperationParameters())) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Determines whether the current {@link GraphNodeOperation} and the other
+	 * {@link GraphNodeOperation} are both equal in signature, and owned by the same
+	 * class.
+	 * 
+	 * @param other The other {@link GraphNodeOperation}.
+	 * @return True if the nodes are equal, otherwise false.
+	 */
+	public boolean equalsWithClass(GraphNodeOperation other) {
+		if (other == null) {
+			return false;
+		}
+
+		// Check Class.
+		final var classNodeThis = this.getClassNode();
+		final var classNodeOther = other.getClassNode();
+		if (classNodeThis.isEmpty() || classNodeOther.isEmpty()
+				|| !classNodeThis.get().getClassName().equals(classNodeOther.get().getClassName())) {
 			return false;
 		}
 
@@ -376,7 +371,7 @@ public final class GraphNodeOperation extends GraphNodeClassMember {
 		// Operation
 		final var operationName = this.getOperationName();
 		final var operationAccessModifier = this.getAccessModifier().toString();
-		stringBuilder.append("Operation node: " + operationName + " (" + operationAccessModifier + ")\n");
+		stringBuilder.append("Operation node " + operationName + " " + operationAccessModifier + "; ");
 
 		// Declaring class
 		final var classNode = this.getClassNode();

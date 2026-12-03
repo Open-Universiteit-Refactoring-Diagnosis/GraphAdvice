@@ -32,12 +32,12 @@ public final class GraphNodeMicrostepAddMethodValidator implements GraphValidato
 
 		final var results = new ArrayList<GraphValidationResult>();
 
-		validateRiskDoubleDefinition(graph, results);
+		validateDangerDoubleDefinition(graph, results);
 
 		return results;
 	}
 
-	private static void validateRiskDoubleDefinition(final Graph graph, final List<GraphValidationResult> results) {
+	private static void validateDangerDoubleDefinition(final Graph graph, final List<GraphValidationResult> results) {
 		results.addAll(GraphNodeDangerDoubleDefinitionPresentWhenRequiredValidator.INSTANCE.validate(graph));
 	}
 }

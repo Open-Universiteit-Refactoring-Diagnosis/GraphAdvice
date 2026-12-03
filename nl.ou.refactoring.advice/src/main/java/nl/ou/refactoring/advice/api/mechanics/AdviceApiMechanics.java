@@ -150,7 +150,7 @@ public final class AdviceApiMechanics {
 			final var microstepRemoveOperationNode = (GraphNodeMicrostepRemoveMethod) relatesTo.get();
 
 			final var operationNodeRemoved = microstepRemoveOperationNode.getOperationNode();
-			if (operationNode.equalsThin(operationNodeRemoved)) {
+			if (operationNode.equals(operationNodeRemoved)) {
 				result.add(new GraphOperationMove(operationNodeRemoved, operationNode));
 			}
 		}

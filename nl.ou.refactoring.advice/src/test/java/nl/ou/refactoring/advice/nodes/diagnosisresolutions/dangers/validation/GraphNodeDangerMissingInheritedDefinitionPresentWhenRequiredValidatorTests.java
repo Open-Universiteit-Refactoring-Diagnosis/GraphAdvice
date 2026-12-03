@@ -39,6 +39,39 @@ final class GraphNodeDangerMissingInheritedDefinitionPresentWhenRequiredValidato
 		final var operationSourceNode =
 				new GraphNodeOperation(graph, GraphNodeIdentifier.computeIdentifier(graph, "foo"));
 		final var classDestinationNode =
+				new GraphNodeClass(graph, GraphNodeIdentifier.computeIdentifier(graph, "ClassSpecialisation1"));
+		final var operationDestinationNode =
+				new GraphNodeOperation(graph, GraphNodeIdentifier.computeIdentifier(graph, "foo"));
+		final var classSiblingNode =
+				new GraphNodeClass(graph, GraphNodeIdentifier.computeIdentifier(graph, "ClassSpecialisation2"));
+		packageNode.has(classSourceNode);
+		classSourceNode.has(operationSourceNode);
+		packageNode.has(classDestinationNode);
+		classDestinationNode.is(classSourceNode);
+		classDestinationNode.has(operationDestinationNode);
+		addMethodNode.adds(operationDestinationNode);
+		removeMethodNode.removes(operationSourceNode);
+		classSiblingNode.is(classSourceNode);
+
+		return graph;
+	}
+
+	private static Graph createGraphDangerMissingInheritedDefinitionNotRequired() {
+		final var graph = new Graph("Graph missing Missing Inherited Definition");
+		final var graphStart = graph.start();
+		final var addMethodNode = new GraphNodeMicrostepAddMethod(graph);
+		graphStart.precedes(addMethodNode);
+		final var removeMethodNode = new GraphNodeMicrostepRemoveMethod(graph);
+		addMethodNode.precedes(removeMethodNode);
+		removeMethodNode.relatesTo(addMethodNode);
+		removeMethodNode.finalises();
+
+		final var packageNode = new GraphNodePackage(graph, GraphNodeIdentifier.computeIdentifier(graph, "test"));
+		final var classSourceNode =
+				new GraphNodeClass(graph, GraphNodeIdentifier.computeIdentifier(graph, "ClassSuper"));
+		final var operationSourceNode =
+				new GraphNodeOperation(graph, GraphNodeIdentifier.computeIdentifier(graph, "foo"));
+		final var classDestinationNode =
 				new GraphNodeClass(graph, GraphNodeIdentifier.computeIdentifier(graph, "ClassSpecialisation"));
 		final var operationDestinationNode =
 				new GraphNodeOperation(graph, GraphNodeIdentifier.computeIdentifier(graph, "foo"));
@@ -95,6 +128,7 @@ final class GraphNodeDangerMissingInheritedDefinitionPresentWhenRequiredValidato
 	public static Stream<Arguments> validateTestParameters() {
 		return Stream.of(
 				Arguments.of(createGraphDangerMissingInheritedDefinitionMissing(), false),
+				Arguments.of(createGraphDangerMissingInheritedDefinitionNotRequired(), true),
 				Arguments.of(createGraphDangerMissingInheritedDefinitionPresent(), true));
 	}
 

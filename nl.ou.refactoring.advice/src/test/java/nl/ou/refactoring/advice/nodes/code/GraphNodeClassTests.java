@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.ArgumentsSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import nl.ou.refactoring.advice.Graph;
@@ -19,11 +21,18 @@ import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperationParamete
 import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperationParameterSignature;
 import nl.ou.refactoring.advice.nodes.code.tokens.GraphNodeIdentifier;
 
-public final class GraphNodeClassTests {
+final class GraphNodeClassTests {
+	@DisplayName("Should get the nodes that represent the specialisation classes of the current node")
+	@ParameterizedTest
+	@ArgumentsSource(GraphNodeClassGetSpecialisationsTestArgumentsProvider.class)
+	public void getSpecialisationClassNodesTest(GraphNodeClass classNode, Set<GraphNodeClass> expected) {
+		final var actual = classNode.getSpecialisationClassNodes();
+		assertEquals(expected, actual);
+	}
 
+	@DisplayName("Should get the requested operation node if present, otherwise return empty")
 	@ParameterizedTest
 	@MethodSource("getOperationNodeTestCases")
-	@DisplayName("Should get the requested operation node if present, otherwise return empty")
 	public void getOperationNodeTest(
 			GraphNodeClass classNode,
 			GraphNodeIdentifier operationName,

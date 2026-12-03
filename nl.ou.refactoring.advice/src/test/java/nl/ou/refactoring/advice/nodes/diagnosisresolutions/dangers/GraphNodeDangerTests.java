@@ -31,8 +31,8 @@ public final class GraphNodeDangerTests {
 	@ParameterizedTest
 	@MethodSource("getAffectedTestCases")
 	@DisplayName("Should get nodes affected by a danger")
-	public void getAffectedTest(GraphNodeDanger risk, Set<GraphNodeBase> expected) {
-		final var actual = risk.getAffected();
+	public void getAffectedTest(GraphNodeDanger danger, Set<GraphNodeBase> expected) {
+		final var actual = danger.getAffected();
 		assertEquals(expected, actual);
 	}
 

@@ -67,9 +67,25 @@ public final class GraphNodeDangerMissingInheritedDefinitionPresentWhenRequiredV
 				continue; // TODO valid validation result?
 			}
 			final var operationAddedSuperClassNode = operationAddedSuperClassNodeOptional.get();
-			final Set<GraphNodeCode> descendantsBranches = Set.of();
-			// TODO this should take the entire hierarchy into account
-			if (operationAddedSuperClassNode.equals(operationRemovedDeclaringClassNode)) {
+			// TODO this should take the entire hierarchy into account, not just the
+			// siblings.
+			final var operationAddedSiblingClassNodes =
+					operationRemovedDeclaringClassNode.getSpecialisationClassNodes()
+							.stream()
+							.filter(
+									(specialisation) -> !specialisation.equals(operationAddedDeclaringClassNode)
+											&& !specialisation.getOperationNodes()
+													.stream()
+													.anyMatch((operation) -> operation.equals(operationNodeRemoved)))
+							.collect(Collectors.toUnmodifiableSet());
+			// TODO fill the set with each class that now misses an implicitly or explicitly
+			// (with code attribute) inherited definition of the removed method.
+			final Set<GraphNodeCode> descendantsBranches =
+					operationAddedSiblingClassNodes.stream()
+							.map(GraphNodeCode.class::cast)
+							.collect(Collectors.toUnmodifiableSet());
+			if (operationAddedSuperClassNode.equals(operationRemovedDeclaringClassNode)
+					&& !operationAddedSiblingClassNodes.isEmpty()) {
 				final var removeMethodNodeDangers = removeMethodNode.getDangers();
 				final var missingInheritedDefinitionDangers =
 						removeMethodNodeDangers.stream()
