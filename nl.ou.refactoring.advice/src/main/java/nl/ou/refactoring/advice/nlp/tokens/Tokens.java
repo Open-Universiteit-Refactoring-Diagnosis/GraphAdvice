@@ -33,6 +33,20 @@ public final class Tokens {
 	public final class Adjectives {
 		private Adjectives() {
 		}
+
+		/**
+		 * The adjective "missing".
+		 */
+		public static final long MISSING = "missing".hashCode();
+
+		/**
+		 * Gets all tokens for adjectives.
+		 * 
+		 * @return The tokens for adjectives.
+		 */
+		public static Set<Long> all() {
+			return getAll(Adjectives.class);
+		}
 	}
 
 	/**

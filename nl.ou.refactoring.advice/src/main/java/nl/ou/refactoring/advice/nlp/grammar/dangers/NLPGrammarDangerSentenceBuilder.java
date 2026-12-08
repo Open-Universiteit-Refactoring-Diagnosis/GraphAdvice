@@ -285,7 +285,7 @@ public final class NLPGrammarDangerSentenceBuilder extends NLPGrammarSentenceBui
 			GraphNodeDangerMissingInheritedDefinition missingInheritedDefinitionNode,
 			GraphPath graphPath,
 			Map<String, GraphNode> references) {
-		final var sentences = new ArrayList<Sentence>();
+		final var sentences = new ArrayList<Sentence>();		
 		return sentences;
 	}
 
