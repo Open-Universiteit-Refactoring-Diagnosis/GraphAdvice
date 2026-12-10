@@ -212,13 +212,13 @@ public final class GraphNodeClass extends GraphNodeCode {
 	 * 
 	 * @return An unmodifiable set of attribute nodes.
 	 */
-	public Set<GraphNodeAttribute> getAttributeNodes() {
+	public List<GraphNodeAttribute> getAttributeNodes() {
 		return this.getEdges(GraphEdgeHas.class)
 				.stream()
 				.map(edge -> edge.getDestinationNode())
 				.filter(node -> GraphNodeAttribute.class.isAssignableFrom(node.getClass()))
 				.map(GraphNodeAttribute.class::cast)
-				.collect(Collectors.toUnmodifiableSet());
+				.collect(Collectors.toUnmodifiableList());
 	}
 
 	/**
