@@ -15,4 +15,9 @@ public final record UMLOperationParameter(String name, String typeName) {
 			typeName = "";
 		}
 	}
+	
+	@Override
+	public final String toString() {
+		return this.name;
+	}
 }

@@ -1,8 +1,11 @@
 package nl.ou.refactoring.advice.uml.structure;
 
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -12,11 +15,23 @@ import org.apache.logging.log4j.Logger;
 import nl.ou.refactoring.advice.Graph;
 import nl.ou.refactoring.advice.contracts.ArgumentGuard;
 import nl.ou.refactoring.advice.contracts.ArgumentNullException;
+import nl.ou.refactoring.advice.nodes.code.GraphNodeCode;
 import nl.ou.refactoring.advice.nodes.code.GraphNodeCodeAccessModifier;
 import nl.ou.refactoring.advice.nodes.code.GraphNodePackage;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeAttribute;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
 import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperation;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDanger;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerDoubleDefinition;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingDefinition;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingInheritedDefinition;
+import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddClass;
+import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddField;
+import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddMethod;
+import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveClass;
+import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveField;
+import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveMethod;
+import nl.ou.refactoring.advice.resources.ResourceProvider;
 
 /**
  * A Unified Modelling Language (UML) Class Diagram.
@@ -39,6 +54,130 @@ public final class UMLClassDiagram {
 	}
 
 	private static final Logger LOGGER = LogManager.getLogger(UMLClassDiagram.class);
+
+	private static void addDangerNote(
+			final Graph graph,
+			final UMLClassDiagram diagram,
+			final GraphNodeDanger dangerNode) {
+		LOGGER.trace("Adding danger note for danger '{}'", dangerNode.getClass().getName());
+		final var noteElements = new ArrayList<UMLClassDiagramElement>();
+
+		addDangerNoteElements(diagram, dangerNode, noteElements);
+		if (noteElements.size() == 0) {
+			LOGGER.debug(
+					"Danger note for danger node '{}' is not relevant for this diagram",
+					dangerNode.getClass().getName());
+			return;
+		}
+
+		// Create and add the note.
+		final var noteElementsArray = noteElements.toArray(new UMLClassDiagramElement[] {});
+		final var noteMessageTemplate = ResourceProvider.UML.getDangerNoteMessageTemplate(dangerNode.getClass());
+		final var noteText =
+				MessageFormat.format(
+						noteMessageTemplate,
+						String.join(
+								", ",
+								List.of(noteElementsArray)
+										.stream()
+										.map((noteElement) -> noteElement.toString())
+										.collect(Collectors.toUnmodifiableList())));
+		final var note = new UMLNote(diagram, noteText, noteElementsArray);
+		diagram.notes.add(note);
+	}
+
+	private static void addDangerNoteElements(
+			final UMLClassDiagram diagram,
+			final GraphNodeDanger dangerNode,
+			final ArrayList<UMLClassDiagramElement> noteElements) {
+		// Note should refer to the culprit that causes the double definition.
+		final var microstepNode = dangerNode.getCause().get();
+		switch (dangerNode) {
+			case GraphNodeDangerDoubleDefinition _: {
+				if (diagram.diagramType != UMLClassDiagram.DiagramType.AFTER_REFACTORING) {
+					LOGGER.debug(
+							"Danger notes concerning double elements are only shown in the 'After' UML Class Diagram, this is not an 'After' diagram");
+					break;
+				}
+				switch (microstepNode) {
+					case GraphNodeMicrostepAddClass addClass: {
+						LOGGER.trace("A doubly defined class is added");
+						final var classNodeAdded = addClass.getClassNode(); // TODO optional?
+						final var classElement = diagram.match(classNodeAdded).get();
+						noteElements.add(classElement);
+						break;
+					}
+					case GraphNodeMicrostepAddField addField: {
+						LOGGER.trace("A doubly defined field is added");
+						final var attributeNodeAdded = addField.getAttributeNode().get();
+						final var attributeElement = diagram.match(attributeNodeAdded).get();
+						noteElements.add(attributeElement);
+						break;
+					}
+					case GraphNodeMicrostepAddMethod addMethod: {
+						LOGGER.trace("A doubly defined method is added");
+						final var operationNodeAdded = addMethod.getOperationNode().get();
+						final var operationElement = diagram.match(operationNodeAdded).get();
+						noteElements.add(operationElement);
+						break;
+					}
+					default: {
+						LOGGER.warn("Unsupported microstep node '{}'", microstepNode.getClass().getName());
+						break;
+					}
+				}
+				break;
+			}
+			case GraphNodeDangerMissingDefinition _:
+			case GraphNodeDangerMissingInheritedDefinition _: {
+				if (diagram.diagramType != UMLClassDiagram.DiagramType.BEFORE_REFACTORING) {
+					LOGGER.debug(
+							"Danger notes concerning missing elements are only shown in the 'Before' UML Class Diagram, this is not a 'Before' diagram");
+					break;
+				}
+				switch (microstepNode) {
+					case GraphNodeMicrostepRemoveClass removeClass: {
+						LOGGER.trace("A missing class is removed");
+						final var classNodeAdded = removeClass.getClassNode(); // TODO optional?
+						final var classElement = diagram.match(classNodeAdded).get();
+						noteElements.add(classElement);
+						break;
+					}
+					case GraphNodeMicrostepRemoveField removeField: {
+						LOGGER.trace("A missing field is removed");
+						final var attributeNodeRemoved = removeField.getAttributeNode().get();
+						final var attributeElement = diagram.match(attributeNodeRemoved).get();
+						noteElements.add(attributeElement);
+						break;
+					}
+					case GraphNodeMicrostepRemoveMethod removeMethod: {
+						LOGGER.trace("A missing method is removed");
+						final var operationNodeRemoved = removeMethod.getOperationNode(); // TODO optional?
+						final var operationElement = diagram.match(operationNodeRemoved).get();
+						noteElements.add(operationElement);
+						break;
+					}
+					default: {
+						LOGGER.warn("Unsupported microstep node '{}'", microstepNode.getClass().getName());
+						break;
+					}
+				}
+				break;
+			}
+			default: {
+				LOGGER.warn("Unsupported danger node '{}'", dangerNode.getClass().getName());
+				break;
+			}
+		}
+
+	}
+
+	private static void addDangerNotes(final Graph graph, final UMLClassDiagram diagram) {
+		final var dangerNodes = graph.getNodes(GraphNodeDanger.class);
+		for (final var dangerNode : dangerNodes) {
+			addDangerNote(graph, diagram, dangerNode);
+		}
+	}
 
 	/**
 	 * Translates the Refactoring Advice Graph {@link Graph} to a Unified Modelling
@@ -73,13 +212,16 @@ public final class UMLClassDiagram {
 		for (final var topLevelPackageNode : topLevelPackageNodes) {
 			visit(diagram, new VisitArguments(diagramType), topLevelPackageNode);
 		}
+
+		addDangerNotes(graph, diagram);
+
 		return diagram;
 	}
 
 	private static UMLAttribute visit(
-			UMLClassDiagram diagram,
-			VisitArguments visitArguments,
-			GraphNodeAttribute attributeNode) {
+			final UMLClassDiagram diagram,
+			final VisitArguments visitArguments,
+			final GraphNodeAttribute attributeNode) {
 		final var attributeName = attributeNode.getAttributeName();
 		final var attributeTypeNode = attributeNode.getType();
 		final var attributeTypeName = attributeTypeNode.map((node) -> node.getTypeName()).orElse("");
@@ -92,12 +234,16 @@ public final class UMLClassDiagram {
 		};
 
 		LOGGER.trace("Visiting attribute node '{}'", attributeName);
-		final var umlAttribute = new UMLAttribute(attributeName, attributeTypeName, attributeVisibility);
+		final var umlAttribute =
+				new UMLAttribute(diagram, attributeNode, attributeName, attributeTypeName, attributeVisibility);
 		diagram.elements.add(umlAttribute);
 		return umlAttribute;
 	}
 
-	private static UMLClass visit(UMLClassDiagram diagram, VisitArguments visitArguments, GraphNodeClass classNode) {
+	private static UMLClass visit(
+			final UMLClassDiagram diagram,
+			final VisitArguments visitArguments,
+			final GraphNodeClass classNode) {
 		final var className = classNode.getClassName();
 		LOGGER.trace("Visiting class '{}'", className);
 
@@ -135,15 +281,15 @@ public final class UMLClassDiagram {
 			operationElements.add(umlOperation);
 		}
 
-		final var umlClass = new UMLClass(diagram, className, attributeElements, operationElements);
+		final var umlClass = new UMLClass(diagram, classNode, className, attributeElements, operationElements);
 		diagram.elements.add(umlClass);
 		return umlClass;
 	}
 
 	private static UMLOperation visit(
-			UMLClassDiagram diagram,
-			VisitArguments visitArguments,
-			GraphNodeOperation operationNode) {
+			final UMLClassDiagram diagram,
+			final VisitArguments visitArguments,
+			final GraphNodeOperation operationNode) {
 		// Name
 		final var operationName = operationNode.getOperationName();
 		LOGGER.trace("Visiting operation '{}'", operationName);
@@ -165,15 +311,21 @@ public final class UMLClassDiagram {
 				operationNode.getReturnType().map((typeNode) -> typeNode.getTypeName()).orElse("");
 		LOGGER.trace("Determined return type '{}' for operation '{}'", operationReturnType, operationName);
 
-		final var umlOperation = new UMLOperation(operationName, operationParameterElements, operationReturnType);
+		final var umlOperation =
+				new UMLOperation(
+						diagram,
+						operationNode,
+						operationName,
+						operationParameterElements,
+						operationReturnType);
 		diagram.elements.add(umlOperation);
 		return umlOperation;
 	}
 
 	private static UMLPackage visit(
-			UMLClassDiagram diagram,
-			VisitArguments visitArguments,
-			GraphNodePackage packageNode) {
+			final UMLClassDiagram diagram,
+			final VisitArguments visitArguments,
+			final GraphNodePackage packageNode) {
 		final var packageName = packageNode.getPackageName();
 		LOGGER.trace("Visiting package '{}'", packageName);
 
@@ -197,7 +349,8 @@ public final class UMLClassDiagram {
 			packageElements.add(umlPackage);
 		}
 
-		final var umlPackage = new UMLPackage(diagram, packageNode.getPackageName(), packageElements, classElements);
+		final var umlPackage =
+				new UMLPackage(diagram, packageNode, packageNode.getPackageName(), packageElements, classElements);
 		diagram.elements.add(umlPackage);
 		return umlPackage;
 	}
@@ -205,10 +358,12 @@ public final class UMLClassDiagram {
 	private final DiagramType diagramType;
 
 	private final Set<UMLClassDiagramElement> elements;
+	private final Set<UMLNote> notes;
 
 	private UMLClassDiagram(DiagramType diagramType) {
 		this.diagramType = diagramType;
 		this.elements = new HashSet<>();
+		this.notes = new HashSet<>();
 	}
 
 	/**
@@ -231,6 +386,16 @@ public final class UMLClassDiagram {
 	}
 
 	/**
+	 * Gets the {@link UMLNote} elements in the Unified Modelling Language (UML)
+	 * Class Diagram.
+	 * 
+	 * @return An unmodifiable {@link Set} with {@link UMLNote} items.
+	 */
+	public Set<UMLNote> getNotes() {
+		return Collections.unmodifiableSet(this.notes);
+	}
+
+	/**
 	 * Gets the {@link UMLPackage} elements in the Unified Modelling Language (UML)
 	 * Class Diagram.
 	 * 
@@ -241,5 +406,9 @@ public final class UMLClassDiagram {
 				.filter(UMLPackage.class::isInstance)
 				.map(UMLPackage.class::cast)
 				.collect(Collectors.toUnmodifiableSet());
+	}
+
+	private Optional<UMLClassDiagramElement> match(final GraphNodeCode codeNode) {
+		return this.elements.stream().filter((element) -> element.getCodeNode() == codeNode).findAny();
 	}
 }

@@ -9,7 +9,9 @@
 - Breaking Change: constructor of GraphNodeIdentifier is now private, use the static method "computeIdentifier" instead. This ensures each RAG only has unique identifier nodes.
 - Breaking Change: the workflow (sub)graph now has a GraphNodeRefactoringEnd as the end node. Cycles are now never allowed, including a loop back to the start node, which is replaced by the end node.
 - Breaking Change: GraphWorkflowExplorer retired, methods moved to Graph itself (respect OO-programming).
+- Breaking Change: abstract UML domain model for generating UML Class Diagrams. UML writers use this domain model instead of receiving a Refactoring Advice Graph (RAG). UML diagram representations have to extract the UML domain model items from the RAG first, and then be passed to a writer or UI.
 - API for external software components enabling other applications or plug-ins.
+- New argument guards: require array is not null or an empty array, require collection is not null or an empty collection.
 
 ## 0.8.0
 

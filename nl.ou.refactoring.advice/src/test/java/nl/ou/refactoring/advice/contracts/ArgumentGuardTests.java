@@ -3,6 +3,8 @@ package nl.ou.refactoring.advice.contracts;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.Collection;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Assertions;
@@ -14,13 +16,12 @@ public class ArgumentGuardTests {
 	@DisplayName("Should throw an exception if a value is null (cannot be null)")
 	public void requireNotNullWithNullTest() {
 		final Object valueNull = null;
-		ArgumentNullException exception =
-				Assertions.assertThrowsExactly(ArgumentNullException.class, () -> {
-					ArgumentGuard.requireNotNull(valueNull, "valueNull");
-				});
+		ArgumentNullException exception = Assertions.assertThrowsExactly(ArgumentNullException.class, () -> {
+			ArgumentGuard.requireNotNull(valueNull, "valueNull");
+		});
 		Assertions.assertEquals("valueNull", exception.getParameterName());
 	}
-	
+
 	@Test
 	@DisplayName("Should not throw an exception if a value is not null (cannot be null)")
 	public void requireNotNullWithNotNullTest() {
@@ -29,40 +30,93 @@ public class ArgumentGuardTests {
 			ArgumentGuard.requireNotNull(valueNotNull, "valueNotNull");
 		});
 	}
-	
+
+	@Test
+	@DisplayName("Should throw an exception if an array value is null (cannot be null or an empty array)")
+	public void requireNotNullOrEmptyWithArrayNullTest() {
+		final String[] valueNull = null;
+		ArgumentNullException exception = Assertions.assertThrowsExactly(ArgumentNullException.class, () -> {
+			ArgumentGuard.requireNotNullOrEmpty(valueNull, "valueNull");
+		});
+		Assertions.assertEquals("valueNull", exception.getParameterName());
+	}
+
+	@Test
+	@DisplayName("Should throw an exception if an array value is an empty array (cannot be null or an empty array)")
+	public void requireNotNullOrEmptyWithArrayEmptyTest() {
+		final String[] valueEmpty = {};
+		ArgumentEmptyException exception = Assertions.assertThrowsExactly(ArgumentEmptyException.class, () -> {
+			ArgumentGuard.requireNotNullOrEmpty(valueEmpty, "valueEmpty");
+		});
+		Assertions.assertEquals("valueEmpty", exception.getParameterName());
+	}
+
+	@Test
+	@DisplayName("Should not throw an exception if an array value is not null and not an empty array (cannot be null or an empty array)")
+	public void requireNotNullOrEmptyArrayNotNullOrEmptyTest() {
+		final String[] value = { "Test" };
+		ArgumentGuard.requireNotNullOrEmpty(value, "value");
+		Assertions.assertTrue(true);
+	}
+
+	@Test
+	@DisplayName("Should throw an exception if a collection value is null (cannot be null or an empty collection)")
+	public void requireNotNullOrEmptyWithCollectionNullTest() {
+		final Collection<String> valueNull = null;
+		ArgumentNullException exception = Assertions.assertThrowsExactly(ArgumentNullException.class, () -> {
+			ArgumentGuard.requireNotNullOrEmpty(valueNull, "valueNull");
+		});
+		Assertions.assertEquals("valueNull", exception.getParameterName());
+	}
+
+	@Test
+	@DisplayName("Should throw an exception if a collection value is an empty collection (cannot be null or an empty collection)")
+	public void requireNotNullOrEmptyWithCollectionEmptyTest() {
+		final Collection<String> valueEmpty = Set.of();
+		ArgumentEmptyException exception = Assertions.assertThrowsExactly(ArgumentEmptyException.class, () -> {
+			ArgumentGuard.requireNotNullOrEmpty(valueEmpty, "valueEmpty");
+		});
+		Assertions.assertEquals("valueEmpty", exception.getParameterName());
+	}
+
+	@Test
+	@DisplayName("Should not throw an exception if a collection value is not null and not an empty collection (cannot be null or an empty collection)")
+	public void requireNotNullOrEmptyCollectionNotNullOrEmptyTest() {
+		final Collection<String> value = Set.of("Test");
+		ArgumentGuard.requireNotNullOrEmpty(value, "value");
+		Assertions.assertTrue(true);
+	}
+
 	@Test
 	@DisplayName("Should throw an exception if a value is null (cannot be null, empty or contain only white spaces)")
 	public void requireNotNullEmptyOrWhiteSpaceWithNullTest() {
 		final String valueNull = null;
-		ArgumentNullException exception =
-				Assertions.assertThrowsExactly(ArgumentNullException.class, () -> {
-					ArgumentGuard.requireNotNullEmptyOrWhiteSpace(valueNull, "valueNull");
-				});
+		ArgumentNullException exception = Assertions.assertThrowsExactly(ArgumentNullException.class, () -> {
+			ArgumentGuard.requireNotNullEmptyOrWhiteSpace(valueNull, "valueNull");
+		});
 		Assertions.assertEquals("valueNull", exception.getParameterName());
 	}
-	
+
 	@Test
 	@DisplayName("Should throw an exception if a value is empty (cannot be null, empty or contain only white spaces)")
 	public void requireNotNullEmptyOrWhiteSpaceWithEmptyTest() {
 		final String valueEmpty = "";
-		ArgumentEmptyException exception =
-				Assertions.assertThrowsExactly(ArgumentEmptyException.class, () -> {
-					ArgumentGuard.requireNotNullEmptyOrWhiteSpace(valueEmpty, "valueEmpty");
-				});
+		ArgumentEmptyException exception = Assertions.assertThrowsExactly(ArgumentEmptyException.class, () -> {
+			ArgumentGuard.requireNotNullEmptyOrWhiteSpace(valueEmpty, "valueEmpty");
+		});
 		Assertions.assertEquals("valueEmpty", exception.getParameterName());
 	}
-	
+
 	@Test
 	@DisplayName("Should throw an exception if a value contains only white spaces (cannot be null, empty or contain only white spaces)")
 	public void requireNotNullEmptyOrWhiteSpaceWithWhiteSpaceTest() {
 		final String valueWhiteSpace = " ";
-		ArgumentEmptyException exception =
-				Assertions.assertThrowsExactly(ArgumentEmptyException.class, () -> {
-					ArgumentGuard.requireNotNullEmptyOrWhiteSpace(valueWhiteSpace, "valueWhiteSpace");
-				});
+		ArgumentEmptyException exception = Assertions.assertThrowsExactly(ArgumentEmptyException.class, () -> {
+			ArgumentGuard.requireNotNullEmptyOrWhiteSpace(valueWhiteSpace, "valueWhiteSpace");
+		});
 		Assertions.assertEquals("valueWhiteSpace", exception.getParameterName());
 	}
-	
+
 	@Test
 	@DisplayName("Should not throw an exception if a value is not null, not empty and does not contain only white space (cannot be null, empty or contain only white spaces)")
 	public void requireNotNullEmptyOrWhiteSpaceWithValidTest() {
@@ -71,7 +125,7 @@ public class ArgumentGuardTests {
 			ArgumentGuard.requireNotNullEmptyOrWhiteSpace(valueValid, "valueValid");
 		});
 	}
-	
+
 	@Test
 	@DisplayName("Should require a pattern for a parameter value and succeed with a valid value")
 	public void requirePatternSucceedsTest() {
@@ -81,7 +135,7 @@ public class ArgumentGuardTests {
 			ArgumentGuard.requirePattern(value, pattern, "test");
 		});
 	}
-	
+
 	@Test
 	@DisplayName("Should require a pattern for a parameter value and fail with an invalid value")
 	public void requirePatternFailsTest() {
@@ -91,7 +145,7 @@ public class ArgumentGuardTests {
 			ArgumentGuard.requirePattern(value, pattern, "test");
 		});
 	}
-	
+
 	@Test
 	@DisplayName("Should require a pattern for a parameter value and fail with a null value")
 	public void requirePatternFailsWithNullTest() {

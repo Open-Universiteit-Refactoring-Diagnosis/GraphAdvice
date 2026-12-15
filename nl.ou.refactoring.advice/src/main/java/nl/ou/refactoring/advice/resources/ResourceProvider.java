@@ -10,6 +10,7 @@ import java.util.ResourceBundle;
 import nl.ou.refactoring.advice.edges.GraphEdge;
 import nl.ou.refactoring.advice.nodes.GraphNodeBase;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClassStereotype;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDanger;
 
 /**
  * Facilitates retrieving localised resource values.
@@ -191,7 +192,7 @@ public final class ResourceProvider {
 		 * @param locale    The locale for which to get the label.
 		 * @return The label for the specified node class in the specified locale.
 		 */
-		public static String getLabel(Class<? extends GraphNodeBase> classType, Locale locale) {
+		public static String getLabel(final Class<? extends GraphNodeBase> classType, final Locale locale) {
 			return ResourceBundle.getBundle(BUNDLE_NAME, locale).getString(classType.getSimpleName());
 		}
 
@@ -201,7 +202,44 @@ public final class ResourceProvider {
 		 * @param classType The class type of Refactoring Advice Graph node.
 		 * @return The label for the specified node class in the default locale.
 		 */
-		public static String getLabel(Class<? extends GraphNodeBase> classType) {
+		public static String getLabel(final Class<? extends GraphNodeBase> classType) {
+			return ResourceBundle.getBundle(BUNDLE_NAME).getString(classType.getSimpleName());
+		}
+	}
+
+	/**
+	 * Retrieves localised message templates for UML notes.
+	 */
+	public static final class UML {
+		private static final String BUNDLE_NAME = "uml/Notes";
+
+		private UML() {
+		}
+
+		/**
+		 * Gets the localised note message template for the UML note with the specified
+		 * note name concerning a refactoring danger.
+		 * 
+		 * @param classType The type of danger node for which to retrieve the message
+		 *                  template for the UML note.
+		 * @param locale    The locale for which to get the UML note message template.
+		 * @return The message template for the UML note.
+		 */
+		public static String getDangerNoteMessageTemplate(
+				final Class<? extends GraphNodeDanger> classType,
+				final Locale locale) {
+			return ResourceBundle.getBundle(BUNDLE_NAME, locale).getString(classType.getSimpleName());
+		}
+
+		/**
+		 * Gets the localised note message template for the UML note with the specified
+		 * note name concerning a refactoring danger.
+		 * 
+		 * @param classType The type of danger node for which to retrieve the message
+		 *                  template for the UML note.
+		 * @return The message template for the UML note.
+		 */
+		public static String getDangerNoteMessageTemplate(final Class<? extends GraphNodeDanger> classType) {
 			return ResourceBundle.getBundle(BUNDLE_NAME).getString(classType.getSimpleName());
 		}
 	}

@@ -111,6 +111,8 @@ final class UMLClassDiagramTests {
 			assertEquals(1, umlClassOperations.size());
 			final var umlClassAttributes = umlClass.attributes();
 			assertEquals(2, umlClassAttributes.size());
+			final var umlNotes = diagram.getNotes();
+			assertEquals(1, umlNotes.size());
 		};
 
 		return Arguments.of(graph, diagramType, validator);
@@ -132,6 +134,8 @@ final class UMLClassDiagramTests {
 			assertEquals(1, umlClassOperations.size());
 			final var umlClassAttributes = umlClass.attributes();
 			assertEquals(2, umlClassAttributes.size());
+			final var umlNotes = diagram.getNotes();
+			assertEquals(0, umlNotes.size());
 		};
 
 		return Arguments.of(graph, diagramType, validator);
@@ -217,6 +221,8 @@ final class UMLClassDiagramTests {
 			assertEquals(1, umlClassAttributes.size());
 			final var umlClassOperations = umlClass.operations();
 			assertEquals(2, umlClassOperations.size());
+			final var umlNotes = diagram.getNotes();
+			assertEquals(1, umlNotes.size());
 		};
 
 		return Arguments.of(graph, diagramType, validator);
@@ -238,6 +244,8 @@ final class UMLClassDiagramTests {
 			assertEquals(1, umlClassAttributes.size());
 			final var umlClassOperations = umlClass.operations();
 			assertEquals(2, umlClassOperations.size());
+			final var umlNotes = diagram.getNotes();
+			assertEquals(0, umlNotes.size());
 		};
 
 		return Arguments.of(graph, diagramType, validator);

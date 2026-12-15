@@ -6,19 +6,28 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import nl.ou.refactoring.advice.contracts.ArgumentGuard;
+import nl.ou.refactoring.advice.nodes.code.GraphNodeCode;
+import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
 
 /**
  * A Unified Modelling Language (UML) class.
  * 
- * @param diagram    The UML Class Diagram that owns this UML class.
- * @param name       The name of the UML class.
- * @param attributes The UML class attributes.
- * @param operations The UML class operations.
+ * @param diagram    The UML Class Diagram that owns this UML class. Cannot be
+ *                   null.
+ * @param classNode  The class node from the Refactoring Advice Graph (RAG).
+ *                   Cannot be null.
+ * @param name       The name of the UML class. Cannot be null, an empty string,
+ *                   or a string that contains only white spaces.
+ * @param attributes The UML class attributes. If null, defaults to an empty
+ *                   list.
+ * @param operations The UML class operations. If null, defaults to an empty
+ *                   list.
  */
-public final record UMLClass(UMLClassDiagram diagram, String name, Collection<UMLAttribute> attributes,
-		Collection<UMLOperation> operations) implements UMLClassDiagramElement {
+public final record UMLClass(UMLClassDiagram diagram, GraphNodeClass classNode, String name,
+		Collection<UMLAttribute> attributes, Collection<UMLOperation> operations) implements UMLClassDiagramElement {
 	public UMLClass {
 		ArgumentGuard.requireNotNull(diagram, "diagram");
+		ArgumentGuard.requireNotNull(classNode, "classNode");
 		ArgumentGuard.requireNotNullEmptyOrWhiteSpace(name, "name");
 		if (attributes == null) {
 			attributes = Collections.unmodifiableList(List.of());
@@ -34,5 +43,20 @@ public final record UMLClass(UMLClassDiagram diagram, String name, Collection<UM
 		} else {
 			operations = operations.stream().collect(Collectors.toUnmodifiableList());
 		}
+	}
+
+	@Override
+	public GraphNodeCode getCodeNode() {
+		return this.classNode();
+	}
+
+	@Override
+	public UMLClassDiagram getDiagram() {
+		return this.diagram();
+	}
+	
+	@Override
+	public final String toString() {
+		return this.classNode.getClassName();
 	}
 }

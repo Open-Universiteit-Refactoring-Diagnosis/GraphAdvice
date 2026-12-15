@@ -9,7 +9,7 @@ import nl.ou.refactoring.advice.resources.ResourceProvider;
  */
 public final class ArgumentEmptyException extends IllegalArgumentException {
 	/**
-	 * A generated serial version UID for serialisation purposes.
+	 * A generated serial version unique identifier for serialisation purposes.
 	 */
 	private static final long serialVersionUID = -6544698312811996884L;
 	
