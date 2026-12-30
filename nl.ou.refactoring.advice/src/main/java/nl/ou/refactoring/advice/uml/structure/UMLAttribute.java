@@ -36,6 +36,21 @@ public final class UMLAttribute extends UMLClassDiagramElement<GraphNodeAttribut
 		return this.codeNode.getAttributeName();
 	}
 
+	@Override
+	public String getNameFull() {
+		final var stringBuilder = new StringBuilder();
+		this.codeNode.getClassNode().ifPresent((classNode) -> {
+			/*
+			classNode.getPackageNode().ifPresent((packageNode) -> {
+				stringBuilder.append(packageNode.getPackageNameFull() + ".");
+			});
+			*/
+			stringBuilder.append(classNode.getClassName() + "::");
+		});
+		stringBuilder.append(this.codeNode.getAttributeName());
+		return stringBuilder.toString();
+	}
+
 	/**
 	 * Gets the name of the attribute's type.
 	 * 

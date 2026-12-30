@@ -46,13 +46,24 @@ public final class UMLOperation extends UMLClassDiagramElement<GraphNodeOperatio
 		};
 	}
 
-	/**
-	 * Gets the name of the operation.
-	 * 
-	 * @return The name of the operation.
-	 */
+	@Override
 	public String getName() {
 		return this.codeNode.getOperationName();
+	}
+
+	@Override
+	public String getNameFull() {
+		final var stringBuilder = new StringBuilder();
+		this.codeNode.getClassNode().ifPresent((classNode) -> {
+			/*
+			classNode.getPackageNode().ifPresent((packageNode) -> {
+				stringBuilder.append(packageNode.getPackageNameFull() + ".");
+			});
+			*/
+			stringBuilder.append(classNode.getClassName() + "::");
+		});
+		stringBuilder.append(this.codeNode.getOperationName());
+		return stringBuilder.toString();
 	}
 
 	/**

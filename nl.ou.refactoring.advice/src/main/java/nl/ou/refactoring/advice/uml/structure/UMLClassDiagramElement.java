@@ -56,6 +56,13 @@ public abstract class UMLClassDiagramElement<T extends GraphNodeCode> {
 	 */
 	public abstract String getName();
 
+	/**
+	 * Gets the full name of the Unified Modelling Language (UML) element.
+	 * 
+	 * @return The full name of the Unified Modelling Language (UML) element.
+	 */
+	public abstract String getNameFull();
+
 	@Override
 	public String toString() {
 		return this.getName();

@@ -196,6 +196,16 @@ public final class UMLClass extends UMLClassDiagramElement<GraphNodeClass> {
 		return this.codeNode.getClassName();
 	}
 
+	@Override
+	public String getNameFull() {
+		final var stringBuilder = new StringBuilder();
+		this.codeNode.getPackageNode().ifPresent((packageNode) -> {
+			stringBuilder.append(packageNode.getPackageNameFull() + "::");
+		});
+		stringBuilder.append(this.codeNode.getClassName());
+		return stringBuilder.toString();
+	}
+
 	/**
 	 * Gets the operations of the class in an unmodifiable list.
 	 * 

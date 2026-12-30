@@ -191,7 +191,7 @@ public final class UMLClassDiagram {
 				"Constructing a UML Class Diagram from Refactoring Advice Graph '{}' with diagram type '{}'",
 				graph.getRefactoringName(),
 				diagramType.toString());
-		final var diagram = new UMLClassDiagram(diagramName, diagramType);
+		final var diagram = new UMLClassDiagram(graph, diagramName, diagramType);
 		final var topLevelPackageNodes =
 				graph.getNodes(GraphNodePackage.class)
 						.stream()
@@ -324,11 +324,14 @@ public final class UMLClassDiagram {
 	}
 
 	private final String diagramName;
+
 	private final DiagramType diagramType;
 	final Set<UMLClassDiagramElement<? extends GraphNodeCode>> elements;
+	private final Graph graph;
 	private final Set<UMLNote> notes;
 
-	private UMLClassDiagram(String diagramName, DiagramType diagramType) {
+	private UMLClassDiagram(final Graph graph, final String diagramName, final DiagramType diagramType) {
+		this.graph = graph;
 		this.diagramName = diagramName;
 		this.diagramType = diagramType;
 		this.elements = new HashSet<>();
@@ -361,6 +364,17 @@ public final class UMLClassDiagram {
 	 */
 	public Set<UMLClassDiagramElement<? extends GraphNodeCode>> getElements() {
 		return Collections.unmodifiableSet(this.elements);
+	}
+
+	/**
+	 * Gets the Refactoring Advice Graph (RAG) on which the Unified Modelling
+	 * Language (UML) class diagram is based.
+	 * 
+	 * @return The Refactoring Advice Graph (RAG) {@link Graph} on which the Unified
+	 *         Modelling Language (UML) class diagram is based.
+	 */
+	public Graph getGraph() {
+		return this.graph;
 	}
 
 	/**
@@ -418,26 +432,6 @@ public final class UMLClassDiagram {
 	}
 
 	/**
-	 * Attempts to match a code context node from a Refactoring Advice Graph (RAG)
-	 * {@link Graph} to a Unified Modelling Language (UML) element in this diagram.
-	 * 
-	 * @param codeNode The code context node to match a Unified Modelling Language
-	 *                 (UML) element with.
-	 * @return An {@link Optional} that is empty if no Unified Modelling Language
-	 *         (UML) element currently matches, otherwise the {@link Optional}
-	 *         contains the matching {@link UMLClassDiagramElement}.
-	 */
-	private <T extends UMLClassDiagramElement<U>, U extends GraphNodeCode> Optional<T> match(
-			final U codeNode,
-			Class<T> codeNodeClass) {
-		ArgumentGuard.requireNotNull(codeNode, "codeNode");
-		return this.elements.stream()
-				.filter((element) -> element.getCodeNode() == codeNode)
-				.map(codeNodeClass::cast)
-				.findAny();
-	}
-
-	/**
 	 * Attempts to match a {@link GraphNodeOperation} operation node from a
 	 * Refactoring Advice Graph (RAG) {@link Graph} to a Unified Modelling Language
 	 * (UML) operation element in this diagram.
@@ -466,5 +460,25 @@ public final class UMLClassDiagram {
 	public Optional<UMLPackage> match(final GraphNodePackage packageNode) throws ArgumentNullException {
 		ArgumentGuard.requireNotNull(packageNode, "packageNode");
 		return this.match(packageNode, UMLPackage.class);
+	}
+
+	/**
+	 * Attempts to match a code context node from a Refactoring Advice Graph (RAG)
+	 * {@link Graph} to a Unified Modelling Language (UML) element in this diagram.
+	 * 
+	 * @param codeNode The code context node to match a Unified Modelling Language
+	 *                 (UML) element with.
+	 * @return An {@link Optional} that is empty if no Unified Modelling Language
+	 *         (UML) element currently matches, otherwise the {@link Optional}
+	 *         contains the matching {@link UMLClassDiagramElement}.
+	 */
+	private <T extends UMLClassDiagramElement<U>, U extends GraphNodeCode> Optional<T> match(
+			final U codeNode,
+			Class<T> codeNodeClass) {
+		ArgumentGuard.requireNotNull(codeNode, "codeNode");
+		return this.elements.stream()
+				.filter((element) -> element.getCodeNode() == codeNode)
+				.map(codeNodeClass::cast)
+				.findAny();
 	}
 }

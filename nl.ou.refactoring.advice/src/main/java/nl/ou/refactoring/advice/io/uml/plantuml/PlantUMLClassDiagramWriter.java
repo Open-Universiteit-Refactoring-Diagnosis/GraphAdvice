@@ -46,12 +46,13 @@ public final class PlantUMLClassDiagramWriter extends PlantUMLWriter implements 
 	}
 
 	@Override
-	public void write(final UMLClassDiagram diagram) throws ArgumentNullException, UMLClassDiagramWriterException {
-		ArgumentGuard.requireNotNull(diagram, "diagram");
+	public void write(final UMLClassDiagram umlClassDiagram)
+			throws ArgumentNullException, UMLClassDiagramWriterException {
+		ArgumentGuard.requireNotNull(umlClassDiagram, "diagram");
 		LOGGER.debug("Writing UML Class Diagram to PlantUML format.");
 
 		// @startuml [diagram name]
-		this.writeStartUml(diagram.getDiagramName());
+		this.writeStartUml(umlClassDiagram.getDiagramName());
 		/*
 		 * set separator none: merge packages, don't separate them. See
 		 * "Automatic package creation" at https://plantuml.com/class-diagram
@@ -62,7 +63,12 @@ public final class PlantUMLClassDiagramWriter extends PlantUMLWriter implements 
 		 * Iterate through the top level packages in the Class Diagram. Recursively
 		 * write the relevant details of the abstract syntax tree.
 		 */
-		this.writeDomainModel(diagram);
+		this.writeDomainModel(umlClassDiagram);
+
+		/*
+		 * Add notes that explain changes, dangers and resolutions.
+		 */
+		this.writeNotes(umlClassDiagram);
 
 		// @enduml
 		this.writeEndUml();
@@ -163,15 +169,26 @@ public final class PlantUMLClassDiagramWriter extends PlantUMLWriter implements 
 		}
 	}
 
-	private void writeDomainModel(final UMLClassDiagram umlDiagram) {
+	private void writeDomainModel(final UMLClassDiagram umlClassDiagram) {
 		final var topLevelPackages =
-				umlDiagram.getPackages()
+				umlClassDiagram.getPackages()
 						.stream()
 						.filter((umlPackage) -> umlPackage.getCodeNode().getParent().isEmpty())
 						.collect(Collectors.toUnmodifiableSet());
 		for (final var umlPackage : topLevelPackages) {
 			this.writePackage(umlPackage);
 		}
+	}
+
+	private void writeNotes(final UMLClassDiagram umlClassDiagram) {
+		var noteCounter = 0;
+		for (final var umlNote : umlClassDiagram.getNotes()) {
+			this.printLine(String.format("note \"%s\" as N%d", umlNote.text(), noteCounter));
+			for (final var umlNoteElement : umlNote.elements()) {
+				this.printLine(String.format("N%d .. %s", noteCounter, getSanitizedName(umlNoteElement.getNameFull())));
+			}
+		}
+		LOGGER.trace("Wrote {} notes", noteCounter);
 	}
 
 	private void writePackage(final UMLPackage umlPackage) {

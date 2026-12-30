@@ -1,0 +1,11 @@
+@startuml Simple Package Simple Class (AFTER)
+set separator none
+namespace simplePackage {
+  class simpleClass {
+    ~simpleAttributeRenamed : String
+    ~String simpleOperation()
+  }
+}
+note "Double Definition on {0}" as N0
+N0 .. simpleClass::simpleAttributeRenamed
+@enduml

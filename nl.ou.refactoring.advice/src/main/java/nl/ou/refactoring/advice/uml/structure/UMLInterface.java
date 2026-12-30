@@ -46,4 +46,12 @@ public final class UMLInterface extends UMLClassDiagramElement<GraphNodeInterfac
 	public String getName() {
 		return this.codeNode.getInterfaceName();
 	}
+
+	@Override
+	public String getNameFull() {
+		final var stringBuilder = new StringBuilder();
+		// TODO package name
+		stringBuilder.append(this.codeNode.getInterfaceName());
+		return stringBuilder.toString();
+	}
 }

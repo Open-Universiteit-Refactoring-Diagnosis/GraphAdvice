@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -21,6 +22,7 @@ import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
 import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperation;
 import nl.ou.refactoring.advice.nodes.code.operations.GraphNodeOperationParameter;
 import nl.ou.refactoring.advice.nodes.code.tokens.GraphNodeIdentifier;
+import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerDoubleDefinition;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddField;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepAddMethod;
 import nl.ou.refactoring.advice.nodes.mechanics.microsteps.GraphNodeMicrostepRemoveField;
@@ -37,7 +39,7 @@ final class PlantUMLClassDiagramWriterWriteHappyArgumentsProvider implements Arg
 		}
 		try (final var streamReader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
 				final var reader = new BufferedReader(streamReader)) {
-			return reader.readAllAsString();
+			return reader.lines().collect(Collectors.joining("\r\n"));
 		} catch (IOException e) {
 			throw e;
 		}
@@ -105,6 +107,57 @@ final class PlantUMLClassDiagramWriterWriteHappyArgumentsProvider implements Arg
 		addFieldMicrostepNode.precedes(removeFieldMicrostepNode);
 		removeFieldMicrostepNode.removes(attributeNode);
 		removeFieldMicrostepNode.finalises();
+
+		return graph;
+	}
+
+	private static Arguments simplePackageSimpleClassWithDoubleDefinitionDangerAfter() throws IOException {
+		final var graph = simplePackageSimpleClassWithDoubleDefinitionDangerGraph();
+
+		final var umlClassDiagram =
+				UMLClassDiagram.fromGraph(graph, "Simple Package Simple Class (AFTER)", DiagramType.AFTER_REFACTORING);
+
+		try {
+			final var expectedResult =
+					getPlantUMLSample("plantuml/SimplePackageSimpleClassWithDoubleDefinitionDanger_After.puml");
+			return Arguments.of(umlClassDiagram, expectedResult);
+		} catch (IOException e) {
+			e.printStackTrace();
+			throw e;
+		}
+	}
+
+	private static Arguments simplePackageSimpleClassWithDoubleDefinitionDangerBefore() throws IOException {
+		final var graph = simplePackageSimpleClassWithDoubleDefinitionDangerGraph();
+
+		final var umlClassDiagram =
+				UMLClassDiagram
+						.fromGraph(graph, "Simple Package Simple Class (BEFORE)", DiagramType.BEFORE_REFACTORING);
+
+		try {
+			final var expectedResult =
+					getPlantUMLSample("plantuml/SimplePackageSimpleClassWithDoubleDefinitionDanger_Before.puml");
+			return Arguments.of(umlClassDiagram, expectedResult);
+		} catch (IOException e) {
+			e.printStackTrace();
+			throw e;
+		}
+	}
+
+	private static Graph simplePackageSimpleClassWithDoubleDefinitionDangerGraph() {
+		final var graph = simplePackageSimpleClassGraph();
+
+		// Diagnosis and Resolutions
+		final var doubleDefinitionDangerNode = new GraphNodeDangerDoubleDefinition(graph);
+		final var attributeNodeRenamed =
+				graph.getNodes(GraphNodeAttribute.class)
+						.stream()
+						.filter((operationNode) -> operationNode.getAttributeName().equals("simpleAttributeRenamed"))
+						.findAny()
+						.get();
+		doubleDefinitionDangerNode.affects(attributeNodeRenamed);
+		final var addFieldMicrostepNode = graph.getNodes(GraphNodeMicrostepAddField.class).stream().findAny().get();
+		addFieldMicrostepNode.causes(doubleDefinitionDangerNode);
 
 		return graph;
 	}
@@ -205,6 +258,8 @@ final class PlantUMLClassDiagramWriterWriteHappyArgumentsProvider implements Arg
 				simplePackageSimpleClassBefore(),
 				simplePackageSimpleClassAfter(),
 				stackedPackagesSimpleClassBefore(),
-				stackedPackagesSimpleClassAfter());
+				stackedPackagesSimpleClassAfter(),
+				simplePackageSimpleClassWithDoubleDefinitionDangerBefore(),
+				simplePackageSimpleClassWithDoubleDefinitionDangerAfter());
 	}
 }
