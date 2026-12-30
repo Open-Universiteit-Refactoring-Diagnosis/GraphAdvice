@@ -1,0 +1,9 @@
+@startuml Stacked Packages Simple Class (AFTER)
+set separator none
+namespace parentPackage.childPackage {
+  class simpleClass {
+    +simpleAttribute : String
+    +String operationWithParametersRenamed(parameter1 : String)
+  }
+}
+@enduml

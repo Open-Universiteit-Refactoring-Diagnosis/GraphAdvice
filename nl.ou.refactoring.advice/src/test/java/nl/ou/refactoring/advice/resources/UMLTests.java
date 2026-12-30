@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.Locale;
-import java.util.ResourceBundle;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -18,18 +17,6 @@ import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDang
 import nl.ou.refactoring.advice.nodes.diagnosisresolutions.dangers.GraphNodeDangerMissingDefinition;
 
 final class UMLTests {
-	@ParameterizedTest
-	@DisplayName("Should return the appropriate message template for a danger note in a UML Class Diagram")
-	@MethodSource("getDangerNoteMessageTemplateTestArguments")
-	public void getDangerNoteMessageTemplateTests(
-			final GraphNodeDanger dangerNode,
-			final Locale locale,
-			final String expected) {
-		Locale.setDefault(locale);
-		final var actual = ResourceProvider.UML.getDangerNoteMessageTemplate(dangerNode.getClass());
-		assertEquals(expected, actual);
-	}
-
 	public static Stream<Arguments> getDangerNoteMessageTemplateTestArguments() {
 		final var argumentsList = new ArrayList<Arguments>();
 
@@ -48,5 +35,17 @@ final class UMLTests {
 				Arguments.of(missingDefinitionNode, Locale.forLanguageTag("nl-NL"), "Ontbrekende Definitie op '{0}'"));
 
 		return argumentsList.stream();
+	}
+
+	@ParameterizedTest
+	@DisplayName("Should return the appropriate message template for a danger note in a UML Class Diagram")
+	@MethodSource("getDangerNoteMessageTemplateTestArguments")
+	public void getDangerNoteMessageTemplateTests(
+			final GraphNodeDanger dangerNode,
+			final Locale locale,
+			final String expected) {
+		Locale.setDefault(locale);
+		final var actual = ResourceProvider.UML.getDangerNoteMessageTemplate(dangerNode.getClass());
+		assertEquals(expected, actual);
 	}
 }

@@ -1,0 +1,9 @@
+@startuml Simple Package Simple Class (AFTER)
+set separator none
+namespace simplePackage {
+  class simpleClass {
+    ~simpleAttributeRenamed : String
+    ~String simpleOperation()
+  }
+}
+@enduml

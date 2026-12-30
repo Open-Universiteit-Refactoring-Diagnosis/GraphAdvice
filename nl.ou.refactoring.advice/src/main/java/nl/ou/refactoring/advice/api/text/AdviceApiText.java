@@ -8,7 +8,6 @@ import org.w3c.dom.Element;
 
 import nl.ou.refactoring.advice.Graph;
 import nl.ou.refactoring.advice.api.AdviceApiWorkflowExportFailedException;
-import nl.ou.refactoring.advice.api.diagrams.AdviceApiDiagrams;
 import nl.ou.refactoring.advice.io.html.GraphHtmlWriterSettings;
 import nl.ou.refactoring.advice.io.html.text.GraphHtmlTextWriter;
 import nl.ou.refactoring.advice.nlp.grammar.NLPGrammarProcessor;
@@ -91,10 +90,6 @@ public final class AdviceApiText {
 		try {
 			LOGGER.debug("Generating refactoring advice text in HTML format.");
 			final var htmlDocument = containerElement.getOwnerDocument();
-
-			final var classDiagramSection = htmlDocument.createElement("section");
-			AdviceApiDiagrams.appendClassDiagramToHtml(graph, classDiagramSection);
-			containerElement.appendChild(classDiagramSection);
 
 			final var adviceTextSection = htmlDocument.createElement("section");
 			appendAdviceTextToHtml(graph, adviceTextSection, resourceUriPrefix);

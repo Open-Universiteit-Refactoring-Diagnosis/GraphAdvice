@@ -98,47 +98,51 @@ final class UMLClassDiagramTests {
 	private static Arguments getGraphRenameAttributeDoubleDefinitionAfterRefactoringTest() {
 		final var graph = getGraphRenameAttributeDoubleDefinition();
 
+		final var diagramName = "Double Definition (After)";
 		final var diagramType = UMLClassDiagram.DiagramType.AFTER_REFACTORING;
 
 		final Consumer<UMLClassDiagram> validator = (diagram) -> {
+			assertEquals(diagramName, diagram.getDiagramName());
 			final var umlPackages = diagram.getPackages();
 			assertEquals(1, umlPackages.size());
 			final var umlPackage = umlPackages.stream().findAny().get();
-			final var umlClasses = umlPackage.classes();
+			final var umlClasses = umlPackage.getClasses();
 			assertEquals(1, umlClasses.size());
 			final var umlClass = umlClasses.stream().findAny().get();
-			final var umlClassOperations = umlClass.operations();
+			final var umlClassOperations = umlClass.getOperations();
 			assertEquals(1, umlClassOperations.size());
-			final var umlClassAttributes = umlClass.attributes();
+			final var umlClassAttributes = umlClass.getAttributes();
 			assertEquals(2, umlClassAttributes.size());
 			final var umlNotes = diagram.getNotes();
 			assertEquals(1, umlNotes.size());
 		};
 
-		return Arguments.of(graph, diagramType, validator);
+		return Arguments.of(graph, diagramName, diagramType, validator);
 	}
 
 	private static Arguments getGraphRenameAttributeDoubleDefinitionBeforeRefactoringTest() {
 		final var graph = getGraphRenameAttributeDoubleDefinition();
 
+		final var diagramName = "Double Definition (before)";
 		final var diagramType = UMLClassDiagram.DiagramType.BEFORE_REFACTORING;
 
 		final Consumer<UMLClassDiagram> validator = (diagram) -> {
+			assertEquals(diagramName, diagram.getDiagramName());
 			final var umlPackages = diagram.getPackages();
 			assertEquals(1, umlPackages.size());
 			final var umlPackage = umlPackages.stream().findAny().get();
-			final var umlClasses = umlPackage.classes();
+			final var umlClasses = umlPackage.getClasses();
 			assertEquals(1, umlClasses.size());
 			final var umlClass = umlClasses.stream().findAny().get();
-			final var umlClassOperations = umlClass.operations();
+			final var umlClassOperations = umlClass.getOperations();
 			assertEquals(1, umlClassOperations.size());
-			final var umlClassAttributes = umlClass.attributes();
+			final var umlClassAttributes = umlClass.getAttributes();
 			assertEquals(2, umlClassAttributes.size());
 			final var umlNotes = diagram.getNotes();
 			assertEquals(0, umlNotes.size());
 		};
 
-		return Arguments.of(graph, diagramType, validator);
+		return Arguments.of(graph, diagramName, diagramType, validator);
 	}
 
 	private static Graph getGraphRenameOperationDoubleDefinition() {
@@ -208,47 +212,51 @@ final class UMLClassDiagramTests {
 	private static Arguments getGraphRenameOperationDoubleDefinitionAfterRefactoringTest() {
 		final var graph = getGraphRenameOperationDoubleDefinition();
 
+		final var diagramName = "Double Definition (After)";
 		final var diagramType = UMLClassDiagram.DiagramType.AFTER_REFACTORING;
 
 		final Consumer<UMLClassDiagram> validator = (diagram) -> {
+			assertEquals(diagramName, diagram.getDiagramName());
 			final var umlPackages = diagram.getPackages();
 			assertEquals(1, umlPackages.size());
 			final var umlPackage = umlPackages.stream().findAny().get();
-			final var umlClasses = umlPackage.classes();
+			final var umlClasses = umlPackage.getClasses();
 			assertEquals(1, umlClasses.size());
 			final var umlClass = umlClasses.stream().findAny().get();
-			final var umlClassAttributes = umlClass.attributes();
+			final var umlClassAttributes = umlClass.getAttributes();
 			assertEquals(1, umlClassAttributes.size());
-			final var umlClassOperations = umlClass.operations();
+			final var umlClassOperations = umlClass.getOperations();
 			assertEquals(2, umlClassOperations.size());
 			final var umlNotes = diagram.getNotes();
 			assertEquals(1, umlNotes.size());
 		};
 
-		return Arguments.of(graph, diagramType, validator);
+		return Arguments.of(graph, diagramName, diagramType, validator);
 	}
 
 	private static Arguments getGraphRenameOperationDoubleDefinitionBeforeRefactoringTest() {
 		final var graph = getGraphRenameOperationDoubleDefinition();
 
+		final var diagramName = "Double Definition (Double)";
 		final var diagramType = UMLClassDiagram.DiagramType.BEFORE_REFACTORING;
 
 		final Consumer<UMLClassDiagram> validator = (diagram) -> {
+			assertEquals(diagramName, diagram.getDiagramName());
 			final var umlPackages = diagram.getPackages();
 			assertEquals(1, umlPackages.size());
 			final var umlPackage = umlPackages.stream().findAny().get();
-			final var umlClasses = umlPackage.classes();
+			final var umlClasses = umlPackage.getClasses();
 			assertEquals(1, umlClasses.size());
 			final var umlClass = umlClasses.stream().findAny().get();
-			final var umlClassAttributes = umlClass.attributes();
+			final var umlClassAttributes = umlClass.getAttributes();
 			assertEquals(1, umlClassAttributes.size());
-			final var umlClassOperations = umlClass.operations();
+			final var umlClassOperations = umlClass.getOperations();
 			assertEquals(2, umlClassOperations.size());
 			final var umlNotes = diagram.getNotes();
 			assertEquals(0, umlNotes.size());
 		};
 
-		return Arguments.of(graph, diagramType, validator);
+		return Arguments.of(graph, diagramName, diagramType, validator);
 	}
 
 	@DisplayName("Should translate a UML Class Diagram from a Refactoring Advice Graph")
@@ -256,9 +264,10 @@ final class UMLClassDiagramTests {
 	@MethodSource("fromGraphTestArguments")
 	public void fromGraphTests(
 			Graph graph,
+			String diagramName,
 			UMLClassDiagram.DiagramType diagramType,
 			Consumer<UMLClassDiagram> validator) {
-		final var umlClassDiagram = UMLClassDiagram.fromGraph(graph, diagramType);
+		final var umlClassDiagram = UMLClassDiagram.fromGraph(graph, diagramName, diagramType);
 		validator.accept(umlClassDiagram);
 	}
 }

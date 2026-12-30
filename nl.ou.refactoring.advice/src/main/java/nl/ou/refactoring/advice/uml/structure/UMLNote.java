@@ -12,7 +12,7 @@ import nl.ou.refactoring.advice.contracts.ArgumentGuard;
  * @param elements The {@link UMLClassDiagramElement} element(s) to which the
  *                 note refers. Cannot be null or an empty array.
  */
-public final record UMLNote(UMLClassDiagram diagram, String text, UMLClassDiagramElement... elements) {
+public final record UMLNote(UMLClassDiagram diagram, String text, UMLClassDiagramElement<?>... elements) {
 	public UMLNote {
 		ArgumentGuard.requireNotNull(diagram, "diagram");
 		ArgumentGuard.requireNotNullEmptyOrWhiteSpace(text, "text");

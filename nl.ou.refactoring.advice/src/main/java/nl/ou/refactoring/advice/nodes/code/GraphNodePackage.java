@@ -192,12 +192,12 @@ public final class GraphNodePackage extends GraphNodeCode {
 
 	/**
 	 * Gets the package nodes in a package tree that do not have any child nodes
-	 * (the leafs of the tree).
+	 * (the leaves of the tree).
 	 * 
 	 * @return An unmodifiable set of package nodes at the extremes of the package
 	 *         tree.
 	 */
-	public Set<GraphNodePackage> getPackageNodeLeafs() {
+	public Set<GraphNodePackage> getPackageNodeLeaves() {
 		final var packageNodeTreeStack = new Stack<GraphNodePackage>();
 		final var packageNodeLeafList = new ArrayList<GraphNodePackage>();
 		packageNodeTreeStack.push(this);

@@ -16,7 +16,6 @@ import nl.ou.refactoring.advice.Graph;
 import nl.ou.refactoring.advice.contracts.ArgumentGuard;
 import nl.ou.refactoring.advice.contracts.ArgumentNullException;
 import nl.ou.refactoring.advice.nodes.code.GraphNodeCode;
-import nl.ou.refactoring.advice.nodes.code.GraphNodeCodeAccessModifier;
 import nl.ou.refactoring.advice.nodes.code.GraphNodePackage;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeAttribute;
 import nl.ou.refactoring.advice.nodes.code.classes.GraphNodeClass;
@@ -44,15 +43,6 @@ public final class UMLClassDiagram {
 		AFTER_REFACTORING, BEFORE_REFACTORING,
 	}
 
-	private final record VisitArguments(DiagramType diagramType) {
-		VisitArguments {
-			if (diagramType == null) {
-				LOGGER.debug("Diagram type is null, defaulting to 'Before Refactoring'");
-				diagramType = DiagramType.BEFORE_REFACTORING;
-			}
-		}
-	}
-
 	private static final Logger LOGGER = LogManager.getLogger(UMLClassDiagram.class);
 
 	private static void addDangerNote(
@@ -60,7 +50,7 @@ public final class UMLClassDiagram {
 			final UMLClassDiagram diagram,
 			final GraphNodeDanger dangerNode) {
 		LOGGER.trace("Adding danger note for danger '{}'", dangerNode.getClass().getName());
-		final var noteElements = new ArrayList<UMLClassDiagramElement>();
+		final var noteElements = new ArrayList<UMLClassDiagramElement<?>>();
 
 		addDangerNoteElements(diagram, dangerNode, noteElements);
 		if (noteElements.size() == 0) {
@@ -89,7 +79,7 @@ public final class UMLClassDiagram {
 	private static void addDangerNoteElements(
 			final UMLClassDiagram diagram,
 			final GraphNodeDanger dangerNode,
-			final ArrayList<UMLClassDiagramElement> noteElements) {
+			final ArrayList<UMLClassDiagramElement<?>> noteElements) {
 		// Note should refer to the culprit that causes the double definition.
 		final var microstepNode = dangerNode.getCause().get();
 		switch (dangerNode) {
@@ -183,23 +173,25 @@ public final class UMLClassDiagram {
 	 * Translates the Refactoring Advice Graph {@link Graph} to a Unified Modelling
 	 * Language (UML) Class Diagram {@link UMLClassDiagram}.
 	 * 
-	 * @param graph       The Refactoring Advice Graph {@link Graph}.
-	 * @param diagramType The type of UML Class Diagram to construct. If null,
-	 *                    defaults to {@link DiagramType.BEFORE_REFACTORING}.
+	 * @param graph       The Refactoring Advice Graph (RAG) {@link Graph}.
+	 * @param diagramName The name of the UML Class Diagram. Cannot be null, an
+	 *                    empty string or a string that contains only white spaces.
+	 * @param diagramType The type of UML Class Diagram to construct. Cannot be
+	 *                    null.
 	 * @return The translated Unified Modelling Language (UML) Class Diagram
 	 *         {@link UMLClassDiagram}.
 	 * @throws ArgumentNullException Thrown if graph is null.
 	 */
-	public static UMLClassDiagram fromGraph(final Graph graph, DiagramType diagramType) throws ArgumentNullException {
+	public static UMLClassDiagram fromGraph(final Graph graph, final String diagramName, final DiagramType diagramType)
+			throws ArgumentNullException {
 		ArgumentGuard.requireNotNull(graph, "graph");
-		if (diagramType == null) {
-			diagramType = DiagramType.BEFORE_REFACTORING;
-		}
+		ArgumentGuard.requireNotNullEmptyOrWhiteSpace(diagramName, "diagramName");
+		ArgumentGuard.requireNotNull(diagramType, "diagramType");
 		LOGGER.info(
 				"Constructing a UML Class Diagram from Refactoring Advice Graph '{}' with diagram type '{}'",
 				graph.getRefactoringName(),
 				diagramType.toString());
-		final var diagram = new UMLClassDiagram(diagramType);
+		final var diagram = new UMLClassDiagram(diagramName, diagramType);
 		final var topLevelPackageNodes =
 				graph.getNodes(GraphNodePackage.class)
 						.stream()
@@ -210,7 +202,7 @@ public final class UMLClassDiagram {
 				topLevelPackageNodes.size(),
 				graph.getRefactoringName());
 		for (final var topLevelPackageNode : topLevelPackageNodes) {
-			visit(diagram, new VisitArguments(diagramType), topLevelPackageNode);
+			visit(diagram, topLevelPackageNode);
 		}
 
 		addDangerNotes(graph, diagram);
@@ -218,32 +210,16 @@ public final class UMLClassDiagram {
 		return diagram;
 	}
 
-	private static UMLAttribute visit(
-			final UMLClassDiagram diagram,
-			final VisitArguments visitArguments,
-			final GraphNodeAttribute attributeNode) {
+	private static UMLAttribute visit(final UMLClassDiagram diagram, final GraphNodeAttribute attributeNode) {
 		final var attributeName = attributeNode.getAttributeName();
-		final var attributeTypeNode = attributeNode.getType();
-		final var attributeTypeName = attributeTypeNode.map((node) -> node.getTypeName()).orElse("");
-		final var attributeVisibility = switch (attributeNode.getAccessModifier()) {
-			case GraphNodeCodeAccessModifier.PRIVATE -> UMLVisibility.PUBLIC;
-			case GraphNodeCodeAccessModifier.PROTECTED -> UMLVisibility.PROTECTED;
-			case GraphNodeCodeAccessModifier.PACKAGE -> UMLVisibility.PACKAGE;
-			case GraphNodeCodeAccessModifier.PUBLIC -> UMLVisibility.PUBLIC;
-			default -> UMLVisibility.PACKAGE; // default in Java.
-		};
 
 		LOGGER.trace("Visiting attribute node '{}'", attributeName);
-		final var umlAttribute =
-				new UMLAttribute(diagram, attributeNode, attributeName, attributeTypeName, attributeVisibility);
+		final var umlAttribute = new UMLAttribute(diagram, attributeNode);
 		diagram.elements.add(umlAttribute);
 		return umlAttribute;
 	}
 
-	private static UMLClass visit(
-			final UMLClassDiagram diagram,
-			final VisitArguments visitArguments,
-			final GraphNodeClass classNode) {
+	private static UMLClass visit(final UMLClassDiagram diagram, final GraphNodeClass classNode) {
 		final var className = classNode.getClassName();
 		LOGGER.trace("Visiting class '{}'", className);
 
@@ -252,15 +228,20 @@ public final class UMLClassDiagram {
 		final var attributeNodes = classNode.getAttributeNodes();
 		LOGGER.trace("Found {} attributes in class '{}'", attributeNodes.size(), className);
 		for (final var attributeNode : attributeNodes) {
-			if (visitArguments.diagramType == DiagramType.BEFORE_REFACTORING && attributeNode.getAddedBy().isPresent()
-					|| visitArguments.diagramType == DiagramType.AFTER_REFACTORING
-							&& attributeNode.getRemovedBy().isPresent()) {
-				// Skip if refactoring adds this attribute and the "Before" diagram is being
-				// constructed, or if refactoring removes this attribute and the "After" diagram
-				// is being constructed.
-				continue;
+			if (diagram.diagramType.equals(DiagramType.BEFORE_REFACTORING)) {
+				if (attributeNode.getAddedBy().isPresent()) {
+					// Skip if refactoring add this attribute and the "Before" diagram is being
+					// constructed.
+					continue;
+				}
+			} else if (diagram.diagramType.equals(DiagramType.AFTER_REFACTORING)) {
+				if (attributeNode.getRemovedBy().isPresent()) {
+					// Skip if refactoring removes this attribute and the "After" diagram is being
+					// constructed.
+					continue;
+				}
 			}
-			final var umlAttribute = visit(diagram, visitArguments, attributeNode);
+			final var umlAttribute = visit(diagram, attributeNode);
 			attributeElements.add(umlAttribute);
 		}
 
@@ -269,27 +250,24 @@ public final class UMLClassDiagram {
 		final var operationNodes = classNode.getOperationNodes();
 		LOGGER.trace("Found {} operations in class '{}'", operationNodes.size(), className);
 		for (final var operationNode : operationNodes) {
-			if (visitArguments.diagramType == DiagramType.BEFORE_REFACTORING && operationNode.getAddedBy().isPresent()
-					|| visitArguments.diagramType == DiagramType.AFTER_REFACTORING
+			if (diagram.diagramType.equals(DiagramType.BEFORE_REFACTORING) && operationNode.getAddedBy().isPresent()
+					|| diagram.diagramType.equals(DiagramType.AFTER_REFACTORING)
 							&& operationNode.getRemovedBy().isPresent()) {
 				// Skip if refactoring adds this operation and the "Before" diagram is being
 				// constructed, or if refactoring removes this operation and the "After" diagram
 				// is being constructed.
 				continue;
 			}
-			final var umlOperation = visit(diagram, visitArguments, operationNode);
+			final var umlOperation = visit(diagram, operationNode);
 			operationElements.add(umlOperation);
 		}
 
-		final var umlClass = new UMLClass(diagram, classNode, className, attributeElements, operationElements);
+		final var umlClass = new UMLClass(diagram, classNode, attributeElements, operationElements);
 		diagram.elements.add(umlClass);
 		return umlClass;
 	}
 
-	private static UMLOperation visit(
-			final UMLClassDiagram diagram,
-			final VisitArguments visitArguments,
-			final GraphNodeOperation operationNode) {
+	private static UMLOperation visit(final UMLClassDiagram diagram, final GraphNodeOperation operationNode) {
 		// Name
 		final var operationName = operationNode.getOperationName();
 		LOGGER.trace("Visiting operation '{}'", operationName);
@@ -311,21 +289,12 @@ public final class UMLClassDiagram {
 				operationNode.getReturnType().map((typeNode) -> typeNode.getTypeName()).orElse("");
 		LOGGER.trace("Determined return type '{}' for operation '{}'", operationReturnType, operationName);
 
-		final var umlOperation =
-				new UMLOperation(
-						diagram,
-						operationNode,
-						operationName,
-						operationParameterElements,
-						operationReturnType);
+		final var umlOperation = new UMLOperation(diagram, operationNode);
 		diagram.elements.add(umlOperation);
 		return umlOperation;
 	}
 
-	private static UMLPackage visit(
-			final UMLClassDiagram diagram,
-			final VisitArguments visitArguments,
-			final GraphNodePackage packageNode) {
+	private static UMLPackage visit(final UMLClassDiagram diagram, final GraphNodePackage packageNode) {
 		final var packageName = packageNode.getPackageName();
 		LOGGER.trace("Visiting package '{}'", packageName);
 
@@ -335,7 +304,7 @@ public final class UMLClassDiagram {
 		for (final var classNode : classNodes) {
 			// TODO skip if before refactoring and class is added or if after refactoring
 			// and class is removed (requires implementing the microsteps)
-			final var umlClass = visit(diagram, visitArguments, classNode);
+			final var umlClass = visit(diagram, classNode);
 			classElements.add(umlClass);
 		}
 
@@ -345,25 +314,34 @@ public final class UMLClassDiagram {
 		for (final var packageNodeChild : packageNodes) {
 			// TODO skip if before refactoring and package is added or if after refactoring
 			// and package is removed (requires implementing the microsteps)
-			final var umlPackage = visit(diagram, visitArguments, packageNodeChild);
+			final var umlPackage = visit(diagram, packageNodeChild);
 			packageElements.add(umlPackage);
 		}
 
-		final var umlPackage =
-				new UMLPackage(diagram, packageNode, packageNode.getPackageName(), packageElements, classElements);
+		final var umlPackage = new UMLPackage(diagram, packageNode);
 		diagram.elements.add(umlPackage);
 		return umlPackage;
 	}
 
+	private final String diagramName;
 	private final DiagramType diagramType;
-
-	private final Set<UMLClassDiagramElement> elements;
+	final Set<UMLClassDiagramElement<? extends GraphNodeCode>> elements;
 	private final Set<UMLNote> notes;
 
-	private UMLClassDiagram(DiagramType diagramType) {
+	private UMLClassDiagram(String diagramName, DiagramType diagramType) {
+		this.diagramName = diagramName;
 		this.diagramType = diagramType;
 		this.elements = new HashSet<>();
 		this.notes = new HashSet<>();
+	}
+
+	/**
+	 * Gets the name of the diagram.
+	 * 
+	 * @return The name of the diagram.
+	 */
+	public String getDiagramName() {
+		return this.diagramName;
 	}
 
 	/**
@@ -381,7 +359,7 @@ public final class UMLClassDiagram {
 	 * 
 	 * @return Unmodifiable {@link Set} with {@link UMLClassDiagramElement} items.
 	 */
-	public Set<UMLClassDiagramElement> getElements() {
+	public Set<UMLClassDiagramElement<? extends GraphNodeCode>> getElements() {
 		return Collections.unmodifiableSet(this.elements);
 	}
 
@@ -408,7 +386,85 @@ public final class UMLClassDiagram {
 				.collect(Collectors.toUnmodifiableSet());
 	}
 
-	private Optional<UMLClassDiagramElement> match(final GraphNodeCode codeNode) {
-		return this.elements.stream().filter((element) -> element.getCodeNode() == codeNode).findAny();
+	/**
+	 * Attempts to match a {@link GraphNodeAttribute} attribute node from a
+	 * Refactoring Advice Graph (RAG) {@link Graph} to a Unified Modelling Language
+	 * (UML) attribute element in this diagram.
+	 * 
+	 * @param attributeNode The {@link GraphNodeAttribute} attribute node to match
+	 *                      with.
+	 * @return An empty {@link Optional} if no match was found, otherwise the
+	 *         {@link Optional} contains the matching {@link UMLAttribute}.
+	 * @throws ArgumentNullException Thrown if attributeNode is null.
+	 */
+	public Optional<UMLAttribute> match(final GraphNodeAttribute attributeNode) throws ArgumentNullException {
+		ArgumentGuard.requireNotNull(attributeNode, "attributeNode");
+		return this.match(attributeNode, UMLAttribute.class);
+	}
+
+	/**
+	 * Attempts to match a {@link GraphNodeClass} class node from a Refactoring
+	 * Advice Graph (RAG) {@link Graph} to a Unified Modelling Language (UML) class
+	 * in this diagram.
+	 * 
+	 * @param classNode The {@link GraphNodeClass} class node to match with.
+	 * @return An empty {@link Optional} if no match was found, otherwise the
+	 *         {@link Optional} contains the matching {@link UMLClass}.
+	 * @throws ArgumentNullException Thrown if classNode is null.
+	 */
+	public Optional<UMLClass> match(final GraphNodeClass classNode) throws ArgumentNullException {
+		ArgumentGuard.requireNotNull(classNode, "classNode");
+		return this.match(classNode, UMLClass.class);
+	}
+
+	/**
+	 * Attempts to match a code context node from a Refactoring Advice Graph (RAG)
+	 * {@link Graph} to a Unified Modelling Language (UML) element in this diagram.
+	 * 
+	 * @param codeNode The code context node to match a Unified Modelling Language
+	 *                 (UML) element with.
+	 * @return An {@link Optional} that is empty if no Unified Modelling Language
+	 *         (UML) element currently matches, otherwise the {@link Optional}
+	 *         contains the matching {@link UMLClassDiagramElement}.
+	 */
+	private <T extends UMLClassDiagramElement<U>, U extends GraphNodeCode> Optional<T> match(
+			final U codeNode,
+			Class<T> codeNodeClass) {
+		ArgumentGuard.requireNotNull(codeNode, "codeNode");
+		return this.elements.stream()
+				.filter((element) -> element.getCodeNode() == codeNode)
+				.map(codeNodeClass::cast)
+				.findAny();
+	}
+
+	/**
+	 * Attempts to match a {@link GraphNodeOperation} operation node from a
+	 * Refactoring Advice Graph (RAG) {@link Graph} to a Unified Modelling Language
+	 * (UML) operation element in this diagram.
+	 * 
+	 * @param operationNode The {@link GraphNodeOperation} operation node to match
+	 *                      with.
+	 * @return An empty {@link Optional} if no match was found, otherwise the
+	 *         {@link Optional} contains the matching {@link UMLOperation}.
+	 * @throws ArgumentNullException Thrown if operationNode is null.
+	 */
+	public Optional<UMLOperation> match(final GraphNodeOperation operationNode) throws ArgumentNullException {
+		ArgumentGuard.requireNotNull(operationNode, "operationNode");
+		return this.match(operationNode, UMLOperation.class);
+	}
+
+	/**
+	 * Attempts to match a {@link GraphNodePackage} package node from a Refactoring
+	 * Advice Graph (RAG) {@link Graph} to a Unified Modelling Language (UML)
+	 * package element in this diagram.
+	 * 
+	 * @param packageNode The {@link GraphNodePackage} package node to match with.
+	 * @return An empty {@link Optional} if no match was found, otherwise the
+	 *         {@link Optional} contains the matching {@link UMLPackage}.
+	 * @throws ArgumentNullException Thrown if packageNode is null.
+	 */
+	public Optional<UMLPackage> match(final GraphNodePackage packageNode) throws ArgumentNullException {
+		ArgumentGuard.requireNotNull(packageNode, "packageNode");
+		return this.match(packageNode, UMLPackage.class);
 	}
 }

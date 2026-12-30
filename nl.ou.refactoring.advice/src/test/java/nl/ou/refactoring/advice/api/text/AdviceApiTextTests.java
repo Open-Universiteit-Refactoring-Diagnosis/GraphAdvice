@@ -99,10 +99,8 @@ public final class AdviceApiTextTests {
 		assertEquals("div", actual.getTagName());
 		final var sectionElements = actual.getElementsByTagName("section");
 		assertNotEquals(0, sectionElements.getLength());
-		assertEquals(2, sectionElements.getLength());
-		final var classDiagramSectionElement = sectionElements.item(0);
-		assertNotNull(classDiagramSectionElement);
-		final var adviceTextSectionElement = sectionElements.item(1);
+		assertEquals(1, sectionElements.getLength());
+		final var adviceTextSectionElement = sectionElements.item(0);
 		assertNotNull(adviceTextSectionElement);
 	}
 }
